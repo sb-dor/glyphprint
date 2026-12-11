@@ -169,6 +169,20 @@ void main() {
     ]);
   });
 
+  test('58 mm: item row 2 with a unit shrinks the indent', () {
+    final r = Receipt(
+      storeName: 'Магазин',
+      printedAt: at,
+      items: const [
+        ReceiptItem(id: '1', label: 'Сыр', unit: 'шт', price: 12500, qty: 3),
+      ],
+    );
+    final row = texts(build(r, PaperWidth.mm58))[5];
+    expect(row.length, lessThanOrEqualTo(32), reason: row);
+    expect(row, contains('37500 сум.'));
+    expect(row, '${' ' * 8}3 шт. x12500 =37500 сум.');
+  });
+
   test('a padRow overflow keeps a single space', () {
     final label = 'X' * 30;
     final t = texts(

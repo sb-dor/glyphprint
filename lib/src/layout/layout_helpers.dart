@@ -65,11 +65,22 @@ String qtyRow(String label, String value, int cols, {int minGap = 1}) {
 
 /// Item row 2: [nameWidth] spaces, then [qty], [price] and [total]
 /// right-aligned in their columns.
-String itemAmountsRow(String qty, String price, String total, int cols) =>
-    ' ' * nameWidth(cols) +
-    padStart(qty, qtyWidth(cols)) +
-    padStart(price, priceWidth(cols)) +
-    padStart(total, totalWidth(cols));
+///
+/// When a value is wider than its column the row would exceed [cols] and the
+/// renderer would wrap it mid-number; the indent is then shrunk just enough
+/// to fit (as in [qtyRow]). If the row does not fit even without an indent,
+/// the full indent is kept and the renderer wraps it.
+String itemAmountsRow(String qty, String price, String total, int cols) {
+  final nw = nameWidth(cols);
+  final body =
+      padStart(qty, qtyWidth(cols)) +
+      padStart(price, priceWidth(cols)) +
+      padStart(total, totalWidth(cols));
+  final indent = nw + body.length <= cols || body.length > cols
+      ? nw
+      : cols - body.length;
+  return ' ' * indent + body;
+}
 
 /// Column header: `№  name`, quantity, price and [sumLabel] columns.
 String columnHeader(

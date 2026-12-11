@@ -251,6 +251,26 @@ void main() {
       expect(total.trimLeft(), 'ИТОГО К ОПЛАТЕ: 123456789');
     });
 
+    test('58 mm: item amounts row shrinks the indent, total intact', () {
+      final rows = build(receipt(price: 12500, qty: 3), PaperWidth.mm58);
+      final amounts = rows[7].text;
+      expect(amounts.length, lessThanOrEqualTo(32), reason: amounts);
+      expect(amounts, endsWith(' 37500'));
+      expect(amounts, '${' ' * 11}   3 x12500 =   37500');
+      for (final r in rows) {
+        if (r.scale != 1 || r.text.startsWith('1  ')) continue;
+        expect(r.text.length, lessThanOrEqualTo(32), reason: r.text);
+      }
+    });
+
+    test('itemAmountsRow keeps the full indent when nothing fits', () {
+      final total = '9' * 30;
+      expect(
+        itemAmountsRow('1 x', '2 =', total, 32),
+        '${' ' * 12}   1 x   2 =$total',
+      );
+    });
+
     test('previousBalance without currentBalance', () {
       late List<PrintRow> rows;
       expect(
