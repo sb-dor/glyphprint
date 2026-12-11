@@ -1,2 +1,8 @@
 /// glyphprint: pure Dart, zero runtime dependencies.
 library;
+
+export 'src/model/receipt.dart';
+export 'src/model/receipt_item.dart';
+export 'src/model/receipt_labels.dart';
+export 'src/paper_width.dart';
+export 'src/print_row.dart';

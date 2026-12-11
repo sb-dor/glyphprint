@@ -1,0 +1,43 @@
+/// A single line item on a [Receipt].
+class ReceiptItem {
+  /// Creates a line item.
+  const ReceiptItem({
+    required this.id,
+    required this.label,
+    required this.unit,
+    required this.price,
+    required this.qty,
+    this.discountPct,
+  });
+
+  /// Item identifier.
+  final String id;
+
+  /// Display name.
+  final String label;
+
+  /// Unit of measure.
+  final String unit;
+
+  /// Unit price.
+  final double price;
+
+  /// Quantity.
+  final double qty;
+
+  /// Optional discount in percent.
+  final double? discountPct;
+
+  /// Price times quantity, before discount.
+  double get lineSubtotal => price * qty;
+
+  /// Discount amount for this line.
+  double get lineDiscount =>
+      discountPct != null ? lineSubtotal * discountPct! / 100 : 0;
+
+  /// Line amount after discount.
+  double get lineTotal => lineSubtotal - lineDiscount;
+
+  /// Whether a positive discount applies.
+  bool get hasDiscount => discountPct != null && discountPct! > 0;
+}
