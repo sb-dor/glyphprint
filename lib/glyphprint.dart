@@ -6,3 +6,5 @@ export 'src/model/receipt_item.dart';
 export 'src/model/receipt_labels.dart';
 export 'src/paper_width.dart';
 export 'src/print_row.dart';
+export 'src/escpos/escpos.dart';
+export 'src/raster/bitmap.dart';
