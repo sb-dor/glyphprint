@@ -1,5 +1,25 @@
 // Generates the bundled GlyphprintFont12x24 data from Terminus 24px BDFs.
 //
+// Reproducing the shipped data from the Terminus 4.49.1 source release
+// (terminus-font-4.49.1.tar.gz):
+//
+//   1. Copy the unpacked source tree; never patch the original:
+//        cp -R terminus-font-4.49.1 /tmp/terminus-ru
+//        cd /tmp/terminus-ru
+//   2. Apply Terminus's own alternative variants for the standard (Russian)
+//      letter forms; the defaults are the Bulgarian forms:
+//        patch -p1 -i alt/dv1.diff   # в and д
+//        patch -p1 -i alt/ij1.diff   # и й ѝ ӣ ӥ
+//      Expected SHA-256 afterwards:
+//        ter-u24n.bdf a2acc69cff60e5d132da4c2b575f97b5b2243ef27b540aedb687bcec2ef29bd3
+//        ter-u24b.bdf f8fd753704ba02a526098e5839ce4dd059cbe8a59540feb9a01ca82b0d97054e
+//      No other variant in alt/ is applied.
+//   3. From the glyphprint repository root:
+//        dart run tool/generate_font.dart \
+//          --regular /tmp/terminus-ru/ter-u24n.bdf \
+//          --bold /tmp/terminus-ru/ter-u24b.bdf --out lib/src/font/data
+//        dart format lib/src/font/data
+//
 // Usage:
 //   dart run tool/generate_font.dart \
 //     --regular <ter-u24n.bdf> --bold <ter-u24b.bdf> --out lib/src/font/data
@@ -11,10 +31,8 @@
 //
 // Overrides (regularOverrides / boldOverrides in tool/glyph_patches.dart)
 // are different: they REPLACE the BDF glyph for their rune even when the BDF
-// has it. They fix Terminus glyphs that are wrong for this package's use, for
-// example its cap-height lowercase в (U+0432). A rune may not have both a
-// patch and an override (exit 2). Overrides for non-required runes are
-// ignored with a note.
+// has it. They are empty at present. A rune may not have both a patch and an
+// override (exit 2). Overrides for non-required runes are ignored with a note.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -156,6 +174,10 @@ bool _generate({
     ..writeln('// A modified subset of Terminus 24px $weight')
     ..writeln('// (Copyright (C) 2020 Dimitar Toshkov Zhekov), licensed under')
     ..writeln('// the SIL Open Font License 1.1; see THIRD_PARTY_LICENSES.md.')
+    ..writeln(
+      '// Built from the BDFs with the Terminus alt variants dv1 and ij1 '
+      'applied.',
+    )
     ..writeln(
       '// Hand-drawn glyphs (missing from Terminus): '
       '${patched.isEmpty ? 'none' : patched.map(_hex).join(' ')}.',

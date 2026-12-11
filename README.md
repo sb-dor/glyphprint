@@ -117,7 +117,9 @@ Turn it on only if you see the first problem.
 The code is MIT licensed (see `LICENSE`; provisional, the author's call). The
 font data is derived from Terminus and is under the SIL Open Font License 1.1
 (see `THIRD_PARTY_LICENSES.md`). Because of the Reserved Font Name the shipped
-data is called `GlyphprintFont12x24`. The glyphs `₸ ₼ ₽ ₴` and the lowercase
-`в` (Terminus draws it at cap height) are redrawn by hand.
+data is called `GlyphprintFont12x24`. The standard Russian letter forms of
+`в д и й` (and Tajik `ӣ`) come from Terminus's own alternative variants `dv1`
+and `ij1` (Terminus draws the Bulgarian forms by default). The glyphs
+`₸ ₼ ₽ ₴`, which Terminus lacks, are drawn by hand.
 
 Design decisions: `docs/DECISIONS.md`.

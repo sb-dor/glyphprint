@@ -12,7 +12,7 @@
 ///
 /// The overrides at the end of this file are different: they REPLACE the BDF
 /// glyph for their rune (redrawn glyphs), for Terminus glyphs that are wrong
-/// for receipts.
+/// for receipts. They are empty at present.
 library;
 
 /// Patches for the regular weight, keyed by rune.
@@ -240,71 +240,15 @@ const Map<int, List<String>> boldPatches = {
 };
 
 // Overrides REPLACE the BDF glyph for their rune, unlike the patches above
-// (which only fill runes the BDF lacks). Terminus draws lowercase в (U+0432)
-// at cap height (top row 4), so Russian text reads like "НаименоВание"; the
-// redrawn в uses the x-height band (rows 8..18) and the stroke width and side
-// bearings of the Terminus н, п, е.
+// (which only fill runes the BDF lacks). None are needed at present: the
+// standard Russian forms of в д и й ӣ come from Terminus's own alt variants
+// dv1 and ij1, applied to the BDFs before generation (see the header of
+// tool/generate_font.dart). The maps stay so a future fix can use them.
 
 /// Redrawn glyphs for the regular weight, keyed by rune; they replace the
 /// BDF glyph.
-const Map<int, List<String>> regularOverrides = {
-  // в: x-height (rows 8..18) instead of Terminus's cap-height в.
-  0x0432: [
-    '............',
-    '............',
-    '............',
-    '............',
-    '............',
-    '............',
-    '............',
-    '............',
-    '.#######....',
-    '.#......#...',
-    '.#......#...',
-    '.#.....#....',
-    '.#######....',
-    '.#......#...',
-    '.#.......#..',
-    '.#.......#..',
-    '.#.......#..',
-    '.#......#...',
-    '.#######....',
-    '............',
-    '............',
-    '............',
-    '............',
-    '............',
-  ],
-};
+const Map<int, List<String>> regularOverrides = {};
 
 /// Redrawn glyphs for the bold weight, keyed by rune; they replace the BDF
 /// glyph.
-const Map<int, List<String>> boldOverrides = {
-  // в: x-height (rows 8..18) instead of Terminus's cap-height в.
-  0x0432: [
-    '............',
-    '............',
-    '............',
-    '............',
-    '............',
-    '............',
-    '............',
-    '............',
-    '.########...',
-    '.##.....##..',
-    '.##.....##..',
-    '.##....##...',
-    '.########...',
-    '.##.....##..',
-    '.##......##.',
-    '.##......##.',
-    '.##......##.',
-    '.##.....##..',
-    '.########...',
-    '............',
-    '............',
-    '............',
-    '............',
-    '............',
-  ],
-};
+const Map<int, List<String>> boldOverrides = {};

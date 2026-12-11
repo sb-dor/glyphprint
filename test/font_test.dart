@@ -46,6 +46,38 @@ void main() {
         expect(inkRows(0x0432), lessThan(inkRows(0x0412)));
       });
 
+      test('A is aligned to the cell: no ink in rows 0..3 or below 18', () {
+        final rows = font.glyph(0x41)!;
+        for (var y = 0; y < 4; y++) {
+          expect(rows[y], 0, reason: 'row $y');
+        }
+        for (var y = 19; y < 24; y++) {
+          expect(rows[y], 0, reason: 'row $y');
+        }
+      });
+
+      test('д is the Russian form: not Latin g, feet below the baseline', () {
+        final de = font.glyph(0x0434)!;
+        expect(de, isNot(font.glyph(0x67)));
+        expect(de.sublist(19).any((row) => row != 0), isTrue);
+        // The capital Д has feet below the baseline too.
+        expect(font.glyph(0x0414)!.sublist(19).any((r) => r != 0), isTrue);
+      });
+
+      test('и is the Russian form, not Latin u', () {
+        expect(font.glyph(0x0438), isNot(font.glyph(0x75)));
+      });
+
+      test('й and Tajik ӣ are и with a mark, not u with a mark', () {
+        final i = font.glyph(0x0438)!;
+        final u = font.glyph(0x75)!;
+        for (final r in [0x0439, 0x04E3]) {
+          final body = font.glyph(r)!.sublist(8);
+          expect(body, i.sublist(8), reason: _hex(r));
+          expect(body, isNot(u.sublist(8)), reason: _hex(r));
+        }
+      });
+
       test('emoji is not supported', () {
         expect(font.supports(0x1F600), isFalse);
         expect(font.glyph(0x1F600), isNull);

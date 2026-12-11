@@ -39,12 +39,16 @@ provisional.
 image in one command (about 9 KB per band at 80 mm). Configurable through
 `bandRows` (1..255). Status: accepted.
 
-**G-I. Redrawn `в` and the override mechanism.** Terminus draws lowercase `в`
-at cap height, which looks wrong in running text. The glyph is redrawn at
-x-height by hand through an override in `tool/glyph_patches.dart`, which
-`tool/generate_font.dart` applies in place of the BDF glyph. `₸ ₼ ₽ ₴` are
-hand-drawn patches for runes the BDF lacks. The shipped data is named `GlyphprintFont12x24`,
-not Terminus, because of the OFL Reserved Font Name. Status: accepted.
+**G-I. Standard Russian letter forms from Terminus's alt variants.** Terminus
+4.49 draws Bulgarian forms by default (`в` at cap height, `д` like Latin `g`,
+`и` like Latin `u`), which read wrong in Russian, Kazakh, Uzbek and Tajik text.
+The standard forms are taken from Terminus's own upstream variants `alt/dv1.diff`
+(в д) and `alt/ij1.diff` (и й ѝ ӣ ӥ), applied to copies of the BDFs before
+generation; the steps are in the header of `tool/generate_font.dart`. No other
+variant is applied. `₸ ₼ ₽ ₴` are hand-drawn patches for runes the BDF lacks.
+The override mechanism in `tool/glyph_patches.dart` (replace a BDF glyph) is
+kept but currently empty. The shipped data is named `GlyphprintFont12x24`, not
+Terminus, because of the OFL Reserved Font Name. Status: accepted.
 
 **G-J. 58 mm column widths ported unchanged.** The layouts keep the original
 widths (price 6, total 8 characters) on 32 columns, so long numbers wrap
