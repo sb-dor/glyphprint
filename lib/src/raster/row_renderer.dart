@@ -47,7 +47,9 @@ class RowRenderer {
   }
 
   /// Splits [text] into lines of runes: hard wrap at the column capacity,
-  /// `\n` ends a line, `\t` becomes a space, zero-width runes are dropped.
+  /// `\n` ends a line, `\r` is dropped (so `\r\n` is one line break),
+  /// `\t` and the no-break spaces U+00A0 and U+202F become a space,
+  /// zero-width runes are dropped.
   List<List<int>> _layout(String text, int scale) {
     final capacity = (paper.cols ~/ scale).clamp(1, paper.cols);
     final lines = <List<int>>[];
@@ -58,16 +60,18 @@ class RowRenderer {
         current = <int>[];
         continue;
       }
-      if (_isZeroWidth(r)) continue;
+      if (r == 0x0D || _isZeroWidth(r)) continue;
       if (current.length == capacity) {
         lines.add(current);
         current = <int>[];
       }
-      current.add(r == 0x09 ? 0x20 : r);
+      current.add(_isSpace(r) ? 0x20 : r);
     }
     lines.add(current);
     return lines;
   }
+
+  static bool _isSpace(int r) => r == 0x09 || r == 0x00A0 || r == 0x202F;
 
   static bool _isZeroWidth(int r) =>
       (r >= 0x200B && r <= 0x200F) || r == 0xFEFF;

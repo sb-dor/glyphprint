@@ -93,6 +93,22 @@ void main() {
     expect(matchesGlyph(tab, reg, 0x62, 2, 1), isTrue);
     expect(blank(tab, 12, 0, 12, 24), isTrue);
   });
+  test('no-break spaces U+00A0 and U+202F are one blank cell', () {
+    for (final nbsp in ['\u00A0', '\u202F']) {
+      final b = render([PrintRow('a${nbsp}b')]);
+      expect(matchesGlyph(b, reg, 0x62, 2, 1), isTrue, reason: nbsp);
+      expect(blank(b, 12, 0, 12, 24), isTrue, reason: nbsp);
+    }
+  });
+  test('carriage return is dropped; CRLF is one line break', () {
+    final crlf = render([const PrintRow('a\r\nb')]);
+    expect(crlf.height, 48);
+    expect(blank(crlf, 12, 0, 564, 24), isTrue);
+    expect(matchesGlyph(crlf, reg, 0x62, 0, 1, dy: 24), isTrue);
+    final cr = render([const PrintRow('a\rb')]);
+    expect(cr.height, 24);
+    expect(matchesGlyph(cr, reg, 0x62, 1, 1), isTrue);
+  });
   test('newline starts a new row', () {
     final b = render([const PrintRow('a\nb')]);
     expect(b.height, 48);
