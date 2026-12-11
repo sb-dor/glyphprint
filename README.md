@@ -1,3 +1,123 @@
 # glyphprint
 
-A pure Dart package for glyph-based rendering, with zero runtime dependencies.
+Prints receipts on ESC/POS thermal printers in Russian, Uzbek, Kazakh and
+other Cyrillic and Latin-based languages, without depending on the printer's
+code pages. Pure Dart, no runtime dependencies, no Flutter.
+
+## Why
+
+Cheap thermal printers ship with different code pages and often lack the
+letters of Central Asian languages (`Ә Ғ Қ Ң Ө Ұ Ү Һ`, `ʻ ʼ`, `₸`). Text
+sent as bytes comes out wrong or as Chinese characters. glyphprint draws
+everything itself: the receipt is rendered with a built-in bitmap font into
+an image and sent as ESC/POS raster commands (`GS v 0`). There is no
+code-page text mode in version 1.
+
+## Quick start
+
+```dart
+import 'package:glyphprint/glyphprint.dart';
+
+Future<void> main() async {
+  final receipt = Receipt(
+    storeName: 'Магазин «Ёлочка»',
+    printedAt: DateTime(2026, 12, 11, 14, 30),
+    cash: 100000,
+    items: const [
+      ReceiptItem(id: '1', label: 'Хлеб белый', unit: 'шт', price: 4000, qty: 2),
+      ReceiptItem(
+        id: '2', label: 'Молоко 3,2%', unit: 'л',
+        price: 12500, qty: 1.5, discountPct: 5,
+      ),
+    ],
+  );
+  final printer = GlyphPrinter(paper: PaperWidth.mm80);
+  await printer.print(receipt, via: TcpTransport(host: '192.168.1.100'));
+}
+```
+
+Without a printer: `printer.render(receipt)` returns the bytes and
+`printer.renderBitmap(receipt)` the image. `dart run tool/preview.dart
+[--paper 58|80] [--out file.pbm] [--lang ru|kk|uz]` prints the example
+receipt as text, or writes a PBM image. The runnable version of this example
+(with Kazakh and Uzbek receipts) is `example/glyphprint_example.dart`.
+
+## Transport
+
+glyphprint sends nothing by itself except through the `PrinterTransport`
+interface you implement, or the optional `TcpTransport` (TCP port 9100, not
+available on the web). There is no Bluetooth or USB code and no printer
+discovery.
+
+```dart
+abstract interface class PrinterTransport {
+  String get displayName;
+  bool get isConnected;
+  Future<void> connect();
+  Future<void> send(Uint8List data);
+  Future<void> disconnect();
+}
+```
+
+Contract: `send` must not complete until the bytes have left the device,
+because `GlyphPrinter.print` disconnects right after it. Raster receipts are
+large (about 43 KB for 600 rows at 80 mm), so on BLE and other small-buffer
+links use `sendInChunks` (chunk size, optional pause). Illustrative adapters
+for a `Socket`, BLE and Classic Bluetooth are in `example/adapters.md`; they
+are not compiled here and those packages are not dependencies.
+
+## Paper and layouts
+
+`PaperWidth.mm58` is 384 dots / 32 columns, `PaperWidth.mm80` is 576 dots /
+48 columns. `StandardLayout` (default) and `DetailedLayout` are available;
+pass one as `layout:`. `bandRows` (default 128), `feedLines` and `cut` are
+also settable.
+
+## Languages and labels
+
+The font has 229 glyphs per weight and covers Russian, Uzbek (Cyrillic and
+Latin with `ʻ ʼ`), Kazakh, Tajik, Kyrgyz, Azerbaijani and the Ukrainian and
+Belarusian letters, plus `₸ ₼ ₽ ₴`. Not covered: Arabic-script languages and
+Devanagari (no complex shaping), Armenian, Georgian.
+
+Captions come from `ReceiptLabels`. Only `ReceiptLabels.ru` is provided; for
+another language pass your own strings, as in `example/glyphprint_example.dart`:
+
+```dart
+GlyphPrinter(labels: const ReceiptLabels(date: 'Sana:', totalDue: 'TOʻLOV UCHUN:'))
+```
+
+## Custom fonts
+
+Pass your own `GlyphFont` as `regularFont` / `boldFont` to `GlyphPrinter`.
+The layouts assume a 12-dot grid (32 or 48 columns), so a font with another
+cell width is not supported yet.
+
+## Limits
+
+- Two fixed font sizes (regular and bold, plus a scale factor for headings);
+  no arbitrary fonts or sizes.
+- No complex scripts (see above).
+- On 58 mm paper the layouts keep the original column widths (price 6, total 8
+  characters); long numbers (5+ digit prices, large sums) wrap mid-number.
+  Adaptive widths are a planned follow-up.
+- `DetailedLayout` prints `Сумма` and `СДАЧА:` where the original package
+  printed `Сумм` and `СДАЧА`, and ignores the customer and status fields.
+- Not yet tested on real printers; see `docs/PRINTER_TESTING.md`.
+
+## `cancelChineseMode`
+
+Off by default. When on, `FS .` is sent after initialisation. Some printers
+(MPT-II, PP583E and similar) start in GB18030 mode and print Cyrillic as
+Chinese characters unless it is sent; others print a stray character for it.
+Turn it on only if you see the first problem.
+
+## Fonts and license
+
+The code is MIT licensed (see `LICENSE`; provisional, the author's call). The
+font data is derived from Terminus and is under the SIL Open Font License 1.1
+(see `THIRD_PARTY_LICENSES.md`). Because of the Reserved Font Name the shipped
+data is called `GlyphprintFont12x24`. The glyphs `₸ ₼ ₽ ₴` and the lowercase
+`в` (Terminus draws it at cap height) are redrawn by hand.
+
+Design decisions: `docs/DECISIONS.md`.

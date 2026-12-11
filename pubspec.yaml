@@ -1,5 +1,5 @@
 name: glyphprint
-description: Pure Dart glyph-based rendering with zero runtime dependencies.
+description: Print receipts in Cyrillic and Central Asian languages on ESC/POS thermal printers by rendering text as raster images. Pure Dart.
 version: 0.1.0
 publish_to: none
 
