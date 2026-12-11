@@ -362,4 +362,14 @@ void main() {
       expect(t.any((s) => s.contains('ИТОГО')), isFalse);
     });
   });
+
+  group('layoutFor', () {
+    test('detailed is case-sensitive; everything else is standard', () {
+      expect(layoutFor('detailed'), isA<DetailedLayout>());
+      expect(layoutFor('standard'), isA<StandardLayout>());
+      expect(layoutFor('Detailed'), isA<StandardLayout>());
+      expect(layoutFor(null), isA<StandardLayout>());
+      expect(layoutFor('zzz'), isA<StandardLayout>());
+    });
+  });
 }
