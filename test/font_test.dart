@@ -92,6 +92,45 @@ void main() {
     );
   });
 
+  test('BitmapFont rejects glyphs with the wrong row count', () {
+    expect(
+      () => BitmapFont(
+        cellWidth: 2,
+        cellHeight: 2,
+        glyphs: {
+          0x41: [1],
+        },
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('BitmapFont rejects rows outside 0..(1 << cellWidth) - 1', () {
+    for (final bad in [4, -1]) {
+      expect(
+        () => BitmapFont(
+          cellWidth: 2,
+          cellHeight: 1,
+          glyphs: {
+            0x41: [bad],
+          },
+        ),
+        throwsArgumentError,
+        reason: '$bad',
+      );
+    }
+    expect(
+      BitmapFont(
+        cellWidth: 2,
+        cellHeight: 1,
+        glyphs: {
+          0x41: [3],
+        },
+      ).glyph(0x41),
+      [3],
+    );
+  });
+
   test('BitmapFont built from a map reports its glyphs', () {
     final font = BitmapFont(
       cellWidth: 2,

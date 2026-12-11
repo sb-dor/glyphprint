@@ -9,13 +9,37 @@ import 'glyph_font.dart';
 class BitmapFont implements GlyphFont {
   /// Creates a font of [cellWidth] x [cellHeight] cells from [glyphs], a map
   /// from rune to [cellHeight] rows of [cellWidth] bits (MSB = leftmost dot).
+  ///
+  /// Throws [ArgumentError] when a glyph does not have exactly [cellHeight]
+  /// rows or a row is outside `0..(1 << cellWidth) - 1`.
   BitmapFont({
     required this.cellWidth,
     required this.cellHeight,
     required Map<int, List<int>> glyphs,
   }) : _glyphs = {
          for (final e in glyphs.entries) e.key: List<int>.unmodifiable(e.value),
-       };
+       } {
+    final maxRow = (1 << cellWidth) - 1;
+    for (final MapEntry(key: rune, value: rows) in _glyphs.entries) {
+      final hex = 'U+${rune.toRadixString(16).toUpperCase().padLeft(4, '0')}';
+      if (rows.length != cellHeight) {
+        throw ArgumentError.value(
+          rows.length,
+          'glyphs',
+          '$hex has ${rows.length} rows, expected $cellHeight',
+        );
+      }
+      for (final row in rows) {
+        if (row < 0 || row > maxRow) {
+          throw ArgumentError.value(
+            row,
+            'glyphs',
+            '$hex has a row outside 0..$maxRow',
+          );
+        }
+      }
+    }
+  }
 
   /// GlyphprintFont12x24 regular: 12x24 cells, decoded on first use.
   ///
