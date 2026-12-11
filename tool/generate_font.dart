@@ -8,6 +8,13 @@
 // lacks is taken from tool/glyph_patches.dart; if it has no patch either, the
 // generator lists the missing runes and exits with code 1. A patch for a rune
 // the BDF does have is ignored (the BDF glyph is used) and a note is printed.
+//
+// Overrides (regularOverrides / boldOverrides in tool/glyph_patches.dart)
+// are different: they REPLACE the BDF glyph for their rune even when the BDF
+// has it. They fix Terminus glyphs that are wrong for this package's use, for
+// example its cap-height lowercase в (U+0432). A rune may not have both a
+// patch and an override (exit 2). Overrides for non-required runes are
+// ignored with a note.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -25,6 +32,7 @@ void main(List<String> args) {
       weight: 'regular',
       bdfPath: opts['regular']!,
       patches: regularPatches,
+      overrides: regularOverrides,
       outPath: '${opts['out']}/glyphprint_font_12x24_regular.g.dart',
       constName: 'glyphprintFont12x24RegularBase64',
     ),
@@ -32,6 +40,7 @@ void main(List<String> args) {
       weight: 'bold',
       bdfPath: opts['bold']!,
       patches: boldPatches,
+      overrides: boldOverrides,
       outPath: '${opts['out']}/glyphprint_font_12x24_bold.g.dart',
       constName: 'glyphprintFont12x24BoldBase64',
     ),
@@ -64,11 +73,13 @@ Never _fail(String message) {
 }
 
 /// Builds one weight; returns false (after printing why) when a required rune
-/// is neither in the BDF nor in [patches].
+/// is neither in the BDF nor in [patches]. Runes in [overrides] replace the
+/// BDF glyph.
 bool _generate({
   required String weight,
   required String bdfPath,
   required Map<int, List<String>> patches,
+  required Map<int, List<String>> overrides,
   required String outPath,
   required String constName,
 }) {
@@ -76,10 +87,20 @@ bool _generate({
   final glyphs = <int, List<int>>{};
   final missing = <int>[];
   final patched = <int>[];
+  final redrawn = <int>[];
+  for (final rune in overrides.keys) {
+    if (patches.containsKey(rune)) {
+      _fail('$weight: ${_hex(rune)} has both a patch and an override');
+    }
+  }
   for (final rune in requiredRunes) {
     final fromBdf = bdf[rune];
     final patch = patches[rune];
-    if (fromBdf != null) {
+    final override = overrides[rune];
+    if (override != null) {
+      glyphs[rune] = _parsePatch(override, '$weight override ${_hex(rune)}');
+      redrawn.add(rune);
+    } else if (fromBdf != null) {
       glyphs[rune] = fromBdf;
       if (patch != null) {
         stdout.writeln(
@@ -93,12 +114,14 @@ bool _generate({
       missing.add(rune);
     }
   }
-  for (final rune in patches.keys) {
-    if (!requiredRunes.contains(rune)) {
-      stdout.writeln(
-        'note: $weight: patch for ${_hex(rune)} is not a required rune; '
-        'ignored',
-      );
+  for (final (kind, map) in [('patch', patches), ('override', overrides)]) {
+    for (final rune in map.keys) {
+      if (!requiredRunes.contains(rune)) {
+        stdout.writeln(
+          'note: $weight: $kind for ${_hex(rune)} is not a required rune; '
+          'ignored',
+        );
+      }
     }
   }
   if (missing.isNotEmpty) {
@@ -134,8 +157,12 @@ bool _generate({
     ..writeln('// (Copyright (C) 2020 Dimitar Toshkov Zhekov), licensed under')
     ..writeln('// the SIL Open Font License 1.1; see THIRD_PARTY_LICENSES.md.')
     ..writeln(
-      '// Hand-drawn glyphs: '
+      '// Hand-drawn glyphs (missing from Terminus): '
       '${patched.isEmpty ? 'none' : patched.map(_hex).join(' ')}.',
+    )
+    ..writeln(
+      '// Redrawn glyphs (replace the Terminus glyph): '
+      '${redrawn.isEmpty ? 'none' : redrawn.map(_hex).join(' ')}.',
     )
     ..writeln()
     ..writeln(
@@ -158,7 +185,7 @@ bool _generate({
     ..writeAsStringSync(out.toString());
   stdout.writeln(
     '$weight: wrote ${runes.length} glyphs '
-    '(${patched.length} patched) to $outPath',
+    '(${patched.length} patched, ${redrawn.length} redrawn) to $outPath',
   );
   return true;
 }

@@ -38,6 +38,14 @@ void main() {
         expect(font.glyph(0x20)!.every((row) => row == 0), isTrue);
       });
 
+      test('lowercase в sits at x-height like а, unlike capital В', () {
+        int top(int rune) => font.glyph(rune)!.indexWhere((row) => row != 0);
+        int inkRows(int rune) => font.glyph(rune)!.where((r) => r != 0).length;
+        expect(top(0x0432), 8);
+        expect(top(0x0432), top(0x0430));
+        expect(inkRows(0x0432), lessThan(inkRows(0x0412)));
+      });
+
       test('emoji is not supported', () {
         expect(font.supports(0x1F600), isFalse);
         expect(font.glyph(0x1F600), isNull);

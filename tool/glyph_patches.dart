@@ -9,6 +9,10 @@
 /// `tool/generate_font.dart` uses a patch only when the BDF has no glyph for
 /// that rune; if the BDF does have it, the BDF glyph wins and the generator
 /// prints a note.
+///
+/// The overrides at the end of this file are different: they REPLACE the BDF
+/// glyph for their rune (redrawn glyphs), for Terminus glyphs that are wrong
+/// for receipts.
 library;
 
 /// Patches for the regular weight, keyed by rune.
@@ -227,6 +231,76 @@ const Map<int, List<String>> boldPatches = {
     '.##......##.',
     '..##....##..',
     '...######...',
+    '............',
+    '............',
+    '............',
+    '............',
+    '............',
+  ],
+};
+
+// Overrides REPLACE the BDF glyph for their rune, unlike the patches above
+// (which only fill runes the BDF lacks). Terminus draws lowercase в (U+0432)
+// at cap height (top row 4), so Russian text reads like "НаименоВание"; the
+// redrawn в uses the x-height band (rows 8..18) and the stroke width and side
+// bearings of the Terminus н, п, е.
+
+/// Redrawn glyphs for the regular weight, keyed by rune; they replace the
+/// BDF glyph.
+const Map<int, List<String>> regularOverrides = {
+  // в: x-height (rows 8..18) instead of Terminus's cap-height в.
+  0x0432: [
+    '............',
+    '............',
+    '............',
+    '............',
+    '............',
+    '............',
+    '............',
+    '............',
+    '.#######....',
+    '.#......#...',
+    '.#......#...',
+    '.#.....#....',
+    '.#######....',
+    '.#......#...',
+    '.#.......#..',
+    '.#.......#..',
+    '.#.......#..',
+    '.#......#...',
+    '.#######....',
+    '............',
+    '............',
+    '............',
+    '............',
+    '............',
+  ],
+};
+
+/// Redrawn glyphs for the bold weight, keyed by rune; they replace the BDF
+/// glyph.
+const Map<int, List<String>> boldOverrides = {
+  // в: x-height (rows 8..18) instead of Terminus's cap-height в.
+  0x0432: [
+    '............',
+    '............',
+    '............',
+    '............',
+    '............',
+    '............',
+    '............',
+    '............',
+    '.########...',
+    '.##.....##..',
+    '.##.....##..',
+    '.##....##...',
+    '.########...',
+    '.##.....##..',
+    '.##......##.',
+    '.##......##.',
+    '.##......##.',
+    '.##.....##..',
+    '.########...',
     '............',
     '............',
     '............',

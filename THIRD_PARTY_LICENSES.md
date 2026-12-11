@@ -14,13 +14,18 @@ Toshkov Zhekov (<https://terminus-font.sourceforge.net/>).
 **This is a Modified Version** in the sense of the OFL. It is a subset of the
 Terminus 24px regular (`ter-u24n.bdf`) and bold (`ter-u24b.bdf`) BDF fonts,
 reduced to the runes listed in `tool/required_runes.dart` and re-encoded by
-`tool/generate_font.dart`, plus 8 hand-drawn glyphs that Terminus does not
-contain (defined in `tool/glyph_patches.dart`):
+`tool/generate_font.dart`, plus hand-drawn glyphs (defined in
+`tool/glyph_patches.dart`). 8 glyphs that Terminus does not contain:
 
 - U+20B8 TENGE SIGN (₸), regular and bold
 - U+20BC MANAT SIGN (₼), regular and bold
 - U+20BD RUBLE SIGN (₽), regular and bold
 - U+20B4 HRYVNIA SIGN (₴), regular and bold
+
+and 2 redrawn glyphs that replace the Terminus ones:
+
+- U+0432 CYRILLIC SMALL LETTER VE (в), regular and bold: redrawn at x-height
+  (Terminus draws it at cap height).
 
 Because "Terminus Font" is a Reserved Font Name, the modified data is not
 named "Terminus Font"; it is called GlyphprintFont12x24.

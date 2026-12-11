@@ -5,7 +5,8 @@
 // A modified subset of Terminus 24px bold
 // (Copyright (C) 2020 Dimitar Toshkov Zhekov), licensed under
 // the SIL Open Font License 1.1; see THIRD_PARTY_LICENSES.md.
-// Hand-drawn glyphs: U+20B8 U+20BC U+20BD U+20B4.
+// Hand-drawn glyphs (missing from Terminus): U+20B8 U+20BC U+20BD U+20B4.
+// Redrawn glyphs (replace the Terminus glyph): U+0432.
 
 /// Base64 of records: a 4-byte big-endian rune, then 24 big-endian
 /// uint16 rows whose high 12 bits are the dots (MSB = leftmost dot).
@@ -157,7 +158,7 @@ const String glyphprintFont12x24BoldBase64 =
     'zGDMYMxgzGDMYMxgx8AAAAAAAAAAAAAAAAAELwAAAAAAAAAAH+AwYGBgYGBgYGBgMGAf4AHg'
     'A2AGYAxgGGAwYGBgAAAAAAAAAAAAAAAABDAAAAAAAAAAAAAAAAAAAAAAP4AAwABgAGAf4DBg'
     'YGBgYGBgMGAf4AAAAAAAAAAAAAAAAAQxAAAAAAAAAAAfwDAAYABgAGAAf4BgwGBgYGBgYGBg'
-    'YGBgYGDAf4AAAAAAAAAAAAAAAAAEMgAAAAAAAAAAPwBhgGDAYMBgwGGAf4BgwGBgYGBgYGBg'
+    'YGBgYGDAf4AAAAAAAAAAAAAAAAAEMgAAAAAAAAAAAAAAAAAAAAB/gGDAYMBhgH+AYMBgYGBg'
     'YGBgwH+AAAAAAAAAAAAAAAAABDMAAAAAAAAAAAAAAAAAAAAAf+BgAGAAYABgAGAAYABgAGAA'
     'YABgAAAAAAAAAAAAAAAAAAQ0AAAAAAAAAAAAAAAAAAAAAB/gMGBgYGBgYGBgYGBgYGBgYDDg'
     'H+AAYABgAMA/gAAAAAAENQAAAAAAAAAAAAAAAAAAAAAfgDDAYGBgYGBgf+BgAGAAYAAwYB/A'
