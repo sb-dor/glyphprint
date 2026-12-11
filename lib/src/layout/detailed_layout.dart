@@ -28,8 +28,9 @@ import 'receipt_layout.dart';
 /// СДАЧА:                                         0
 /// ```
 ///
-/// As in the original layout, the cash line repeats the total and the change
-/// line is always `0`; [Receipt.cash], the customer section and
+/// When [Receipt.cash] is set, the cash line prints it and the change line
+/// prints `cash - total`. Without it, as in the original layout, the cash line
+/// repeats the total and the change line is `0`. The customer section and
 /// [Receipt.statusLabel] are not printed.
 class DetailedLayout implements ReceiptLayout {
   /// Creates the detailed layout.
@@ -123,6 +124,7 @@ class DetailedLayout implements ReceiptLayout {
       );
     }
 
+    final cash = receipt.cash;
     rows
       ..add(dots)
       ..add(
@@ -131,8 +133,20 @@ class DetailedLayout implements ReceiptLayout {
           bold: true,
         ),
       )
-      ..add(PrintRow(_padRow(labels.cash, formatAmount(receipt.total), cols)))
-      ..add(PrintRow(_padRow(labels.change, '0', cols)));
+      ..add(
+        PrintRow(
+          _padRow(labels.cash, formatAmount(cash ?? receipt.total), cols),
+        ),
+      )
+      ..add(
+        PrintRow(
+          _padRow(
+            labels.change,
+            cash != null ? formatAmount(cash - receipt.total) : '0',
+            cols,
+          ),
+        ),
+      );
   }
 
   /// [left] and [right] with spaces between them to fill [cols] characters;

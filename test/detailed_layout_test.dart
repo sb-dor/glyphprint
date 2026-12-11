@@ -54,8 +54,8 @@ void main() {
       padRow('ВСЕГО:', '22', 48),
       dots,
       padRow('ИТОГО К ОПЛАТЕ:', '22', 48),
-      padRow('НАЛИЧНЫМИ:', '22', 48),
-      padRow('СДАЧА:', '0', 48),
+      padRow('НАЛИЧНЫМИ:', '30', 48),
+      padRow('СДАЧА:', '8', 48),
     ]);
   });
 
@@ -126,10 +126,23 @@ void main() {
     expect(row.bold, isTrue);
   });
 
-  test('cash row prints the total and change prints 0, as layout A', () {
+  test('cash and change rows use receipt.cash', () {
     final t = texts(build(receipt(cash: 100)));
+    expect(t, contains(padRow('НАЛИЧНЫМИ:', '100', 48)));
+    expect(t.last, padRow('СДАЧА:', '78', 48));
+  });
+
+  test('without cash the cash row repeats the total and change is 0', () {
+    final t = texts(build(receipt(cash: null)));
     expect(t, contains(padRow('НАЛИЧНЫМИ:', '22', 48)));
     expect(t.last, padRow('СДАЧА:', '0', 48));
+  });
+
+  test('non-finite cash throws naming the field', () {
+    expect(
+      () => build(receipt(cash: double.nan)),
+      throwsA(isA<ArgumentError>().having((e) => e.name, 'name', 'cash')),
+    );
   });
 
   test('two items each get a dots separator', () {
