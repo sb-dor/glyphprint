@@ -194,11 +194,20 @@ void main() {
   });
 
   test('a padRow overflow keeps a single space', () {
-    final label = 'X' * 30;
+    final label = 'X' * 31;
     final t = texts(
       build(receipt(), PaperWidth.mm58, ReceiptLabels(totalDue: label)),
     );
     expect(t, contains('$label 22'));
+  });
+
+  test('a padRow that fits exactly is cols characters', () {
+    final label = 'X' * 30;
+    final t = texts(
+      build(receipt(), PaperWidth.mm58, ReceiptLabels(totalDue: label)),
+    );
+    expect(t, contains('${label}22'));
+    expect(t.where((s) => s.startsWith(label)).single.length, 32);
   });
 
   test('custom labels and currency', () {

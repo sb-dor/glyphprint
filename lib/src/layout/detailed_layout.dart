@@ -149,11 +149,11 @@ class DetailedLayout implements ReceiptLayout {
       );
   }
 
-  /// [left] and [right] with spaces between them to fill [cols] characters;
-  /// a single space when they do not fit.
+  /// [left] and [right] with spaces between them to fill [cols] characters
+  /// (none when they fill it exactly); a single space when they do not fit.
   String _padRow(String left, String right, int cols) {
     final gap = cols - left.length - right.length;
-    if (gap <= 0) return '$left $right';
+    if (gap < 0) return '$left $right';
     return '$left${' ' * gap}$right';
   }
 }
