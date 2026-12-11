@@ -17,13 +17,20 @@ First version.
 - `GlyphPrinter` (render, `renderBitmap`, print), custom `GlyphFont` support.
 - `PrinterTransport` port, `sendInChunks`, optional `TcpTransport` (port 9100).
 - `tool/preview.dart` renders a receipt as text or a PBM file.
+- The font uses the standard Russian letter forms of `в д и й` and Tajik `ӣ`
+  (Terminus's own alt variants dv1 and ij1, not its default Bulgarian forms).
+- `StandardLayout` prints `Receipt.receiptMessage` (centered, before the
+  status label); `DetailedLayout` does not print it.
 
 Known limits:
 
 - On 58 mm paper the layouts keep the ported column widths (price 6, total 8
-  characters), so long numbers wrap mid-number.
+  characters). Item and total rows shrink their indent so a wide number stays
+  on one line; a row that does not fit even without an indent still wraps,
+  possibly mid-number.
 - `DetailedLayout` prints `Сумма` and `СДАЧА:` where the original package
-  printed `Сумм` and `СДАЧА`, and ignores customer and status fields.
+  printed `Сумм` and `СДАЧА`, and ignores the customer, message and status
+  fields.
 - Custom fonts must use 12-dot-wide cells; other cell widths are not
   supported by the layouts yet.
 - No complex scripts (Arabic-script, Devanagari), Armenian or Georgian.

@@ -27,10 +27,12 @@ class GlyphPrinter {
   /// [feedLines] (0..255) the lines fed after the receipt. Throws
   /// [ArgumentError] if either is out of range.
   ///
-  /// [cancelChineseMode] sends `FS .` after initialisation. It is off by
-  /// default because printers that do not use the GB18030 mode can print a
-  /// stray character for the unknown command; some models (for example
-  /// MPT-II and PP583E) need it.
+  /// [cancelChineseMode] sends `FS .` after initialisation. Some models (the
+  /// MPT-II / PP583E class) start in a GB18030 mode and ignore or misbehave
+  /// on commands until it is cancelled; the output is raster-only, so the
+  /// mode never changes how letters print. It is off by default because
+  /// printers that do not know the command can print a stray character;
+  /// enable it if a model needs it.
   GlyphPrinter({
     this.paper = PaperWidth.mm80,
     this.layout = const StandardLayout(),

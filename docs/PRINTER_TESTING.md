@@ -13,9 +13,10 @@ issue or a notes file and fill them in.
   TCP or USB if you have them).
 - On BLE and other small-buffer links send with `sendInChunks`; start with
   chunk size 20 to 180 and a pause of 0 to 20 ms, and write down what worked.
-- If Cyrillic comes out as Chinese characters, repeat with
-  `cancelChineseMode: true`. If a stray character prints at the top, repeat
-  with it off.
+- If the printer ignores the receipt, prints garbage or misbehaves (some
+  MPT-II / PP583E class models start in a GB18030 mode and need it
+  cancelled), repeat with `cancelChineseMode: true`. If a stray character
+  prints at the top, repeat with it off.
 
 ## Checks
 
@@ -28,7 +29,7 @@ issue or a notes file and fill them in.
 | 5 | 300-item receipt (600 rows at 80 mm is about 43 KB; this is several times more) | Complete, no dropped or repeated bands, no garbage at the end |
 | 6 | Density check: a receipt with large solid areas (the bold total rows) | No fading, no stripes between bands (rows 128, 256, ...) |
 | 7 | Cut and feed | Paper cut after the last line, text not cut off |
-| 8 | 58 mm with large numbers (price of 5 or more digits) | Known limit: the number wraps; note how it looks |
+| 8 | 58 mm with large numbers (price of 5 or more digits) | Item and total rows stay on one line (the indent shrinks); note how it looks |
 
 ## What to record
 

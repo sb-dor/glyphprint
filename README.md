@@ -99,18 +99,25 @@ cell width is not supported yet.
   no arbitrary fonts or sizes.
 - No complex scripts (see above).
 - On 58 mm paper the layouts keep the original column widths (price 6, total 8
-  characters); long numbers (5+ digit prices, large sums) wrap mid-number.
+  characters). When a number is wider than its column, the item and total
+  rows shrink their leading indent so the row stays on one line (adjacent
+  columns may then touch, as in `2 x12500 =`). Only a row that does not fit
+  in 32 characters even without an indent still wraps, possibly mid-number.
   Adaptive widths are a planned follow-up.
 - `DetailedLayout` prints `Сумма` and `СДАЧА:` where the original package
-  printed `Сумм` and `СДАЧА`, and ignores the customer and status fields.
+  printed `Сумм` and `СДАЧА`, and ignores the customer, message and status
+  fields.
 - Not yet tested on real printers; see `docs/PRINTER_TESTING.md`.
 
 ## `cancelChineseMode`
 
-Off by default. When on, `FS .` is sent after initialisation. Some printers
-(MPT-II, PP583E and similar) start in GB18030 mode and print Cyrillic as
-Chinese characters unless it is sent; others print a stray character for it.
-Turn it on only if you see the first problem.
+Off by default. When on, `FS .` (cancel Chinese mode) is sent after
+initialisation. glyphprint sends only raster images, so the printer's text
+mode never affects the letters. But some models (the MPT-II / PP583E class)
+start in a GB18030 (Chinese double-byte) mode and ignore or misbehave on
+commands until it is cancelled; the switch exists for compatibility with
+them. Printers that do not know `FS .` may print a stray character for it.
+Enable it only if a model needs it.
 
 ## Fonts and license
 

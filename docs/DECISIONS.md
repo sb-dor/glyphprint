@@ -26,9 +26,11 @@ you can replace; only `ReceiptLabels.ru` is provided because other
 translations need a native speaker to check. Status: accepted.
 
 **G-F. `cancelChineseMode` defaults to false.** `FS .` can print a stray
-character on printers that do not know it, but MPT-II and PP583E style
-printers start in GB18030 mode and need it. The safer default is off; turn it
-on if Cyrillic prints as Chinese characters. Status: accepted.
+character on printers that do not know it. Some models (the MPT-II / PP583E
+class) start in a GB18030 mode and ignore or misbehave on commands until it
+is cancelled. Because the output is raster-only, the mode never changes how
+letters print; the switch exists only for compatibility with such models. The
+safer default is off; enable it if a model needs it. Status: accepted.
 
 **G-G. MIT license.** Provisional; the final choice is the author's. The font
 data stays under SIL OFL 1.1 (see `THIRD_PARTY_LICENSES.md`). Status:
@@ -51,9 +53,12 @@ kept but currently empty. The shipped data is named `GlyphprintFont12x24`, not
 Terminus, because of the OFL Reserved Font Name. Status: accepted.
 
 **G-J. 58 mm column widths ported unchanged.** The layouts keep the original
-widths (price 6, total 8 characters) on 32 columns, so long numbers wrap
-mid-number. Adaptive widths for 58 mm are a planned follow-up. Status: known
-limit.
+widths (price 6, total 8 characters) on 32 columns. A number wider than its
+column no longer wraps the row: item rows (both layouts) and the standard
+layout's total rows shrink the leading indent just enough to stay within 32
+characters. A row that does not fit even with no indent still wraps,
+possibly mid-number. Adaptive widths for 58 mm are a planned follow-up.
+Status: known limit (reduced).
 
 **G-K. Dart `^3.10.0`.** Matches the toolchain the package is developed with
 and allows records and switch expressions. Status: accepted.
