@@ -4,6 +4,22 @@ Prints receipts on ESC/POS thermal printers in Russian, Uzbek, Kazakh and
 other Cyrillic and Latin-based languages, without depending on the printer's
 code pages. Pure Dart, no runtime dependencies, no Flutter.
 
+## What it prints
+
+The images below are the exact bitmaps the package sends to the printer (one
+dot = one pixel), made with `dart run tool/preview.dart --paper 58|80
+--lang ru|kk|uz --out file.pbm`.
+
+| 80 mm, Russian | 58 mm, Russian |
+|---|---|
+| ![80 mm receipt in Russian](docs/images/receipt-ru-80mm.png) | ![58 mm receipt in Russian](docs/images/receipt-ru-58mm.png) |
+
+| 80 mm, Kazakh | 58 mm, Uzbek (Latin) |
+|---|---|
+| ![80 mm receipt in Kazakh](docs/images/receipt-kk-80mm.png) | ![58 mm receipt in Uzbek](docs/images/receipt-uz-58mm.png) |
+
+Also in `docs/images/`: `receipt-kk-58mm.png`, `receipt-uz-80mm.png`.
+
 ## Why
 
 Cheap thermal printers ship with different code pages and often lack the
