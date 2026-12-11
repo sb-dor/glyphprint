@@ -18,7 +18,7 @@
 - No Bluetooth or USB code, no dependency on a Bluetooth package, no discovery.
 - Languages for the first version: Russian, Uzbek (Cyrillic and Latin), Kazakh, Tajik, Kyrgyz, Azerbaijani. All text is raster; there is no code-page text mode.
 - Paper: 58 mm = 384 dots = 32 columns; 80 mm = 576 dots = 48 columns; one column = a 12x24 cell.
-- Code is ported from `packages/esc_printer` in `sb-dor/avera-web-flutter` is read with `gh api repos/sb-dor/avera-web-flutter/contents/packages/esc_printer/lib/src/<path> -H 'Accept: application/vnd.github.raw'`. That repo is never cloned into or modified.
+- Reference code lives in `packages/esc_printer` of `sb-dor/avera-web-flutter`; read it with `gh api repos/sb-dor/avera-web-flutter/contents/packages/esc_printer/lib/src/<path> -H 'Accept: application/vnd.github.raw'`. That repo is never cloned into or modified.
 - Commits: small and frequent (one per green step group), message ends with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Never push unless the author asks.
 - Run `dart analyze --fatal-infos` and `dart test` before every commit.
 
