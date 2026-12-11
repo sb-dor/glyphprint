@@ -2,6 +2,8 @@
 /// `lib/src/layout`; not exported from the package.
 library;
 
+import '../model/receipt.dart';
+
 /// Width of the item-name column.
 int nameWidth(int cols) => cols >= 40 ? 20 : 12;
 
@@ -88,4 +90,28 @@ String formatDate(DateTime dt) {
   String two(int n) => n.toString().padLeft(2, '0');
   return '${two(dt.day)}.${two(dt.month)}.${two(dt.year % 100)} '
       '${two(dt.hour)}:${two(dt.minute)}';
+}
+
+/// Throws [ArgumentError] when an amount in [receipt] is not finite. Item
+/// errors name the item label; receipt errors name the field.
+void validateAmounts(Receipt receipt) {
+  for (final item in receipt.items) {
+    final pct = item.discountPct;
+    if (!item.price.isFinite ||
+        !item.qty.isFinite ||
+        (pct != null && !pct.isFinite) ||
+        !item.lineSubtotal.isFinite ||
+        !item.lineTotal.isFinite) {
+      throw ArgumentError('Non-finite amount in item "${item.label}"');
+    }
+  }
+  void check(double? v, String name) {
+    if (v != null && !v.isFinite) {
+      throw ArgumentError.value(v, name, 'Non-finite amount in "$name"');
+    }
+  }
+
+  check(receipt.cash, 'cash');
+  check(receipt.previousBalance, 'previousBalance');
+  check(receipt.currentBalance, 'currentBalance');
 }
