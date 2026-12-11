@@ -8,6 +8,13 @@ void main() {
     expect(EscPos.cut, [0x1D, 0x56, 0x42, 0x00]);
   });
 
+  test('constants cannot be mutated', () {
+    expect(() => EscPos.initialize[0] = 0, throwsUnsupportedError);
+    expect(() => EscPos.cancelChineseMode[0] = 0, throwsUnsupportedError);
+    expect(() => EscPos.cut[0] = 0, throwsUnsupportedError);
+    expect(EscPos.initialize, [0x1B, 0x40]);
+  });
+
   test('single band header and length', () {
     final out = EscPos.rasterBands(Bitmap(16, 2));
     expect(out.sublist(0, 8), [0x1D, 0x76, 0x30, 0x00, 2, 0, 2, 0]);

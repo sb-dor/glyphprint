@@ -90,10 +90,12 @@ class GlyphPrinter {
     ).render(rows);
   }
 
-  /// Renders [receipt] to the bytes to send to the printer.
+  /// Renders [receipt] to the bytes to send to the printer. Every call
+  /// returns a new list that the caller may modify.
   Uint8List render(Receipt receipt) {
     final bitmap = renderBitmap(receipt);
-    final out = BytesBuilder(copy: false)..add(EscPos.initialize);
+    // Copying builder: the result never aliases the shared EscPos constants.
+    final out = BytesBuilder()..add(EscPos.initialize);
     if (cancelChineseMode) out.add(EscPos.cancelChineseMode);
     out.add(EscPos.rasterBands(bitmap, bandRows: bandRows));
     if (feedLines > 0) out.add(EscPos.feed(feedLines));

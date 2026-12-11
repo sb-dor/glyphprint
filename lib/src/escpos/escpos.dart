@@ -4,14 +4,25 @@ import '../raster/bitmap.dart';
 
 /// ESC/POS command builders for thermal receipt printers.
 abstract final class EscPos {
-  /// Initialize printer (`ESC @`).
-  static final Uint8List initialize = Uint8List.fromList([0x1B, 0x40]);
+  /// Initialize printer (`ESC @`). Unmodifiable.
+  static final Uint8List initialize = Uint8List.fromList([
+    0x1B,
+    0x40,
+  ]).asUnmodifiableView();
 
-  /// Cancel Chinese (double-byte) mode (`FS .`).
-  static final Uint8List cancelChineseMode = Uint8List.fromList([0x1C, 0x2E]);
+  /// Cancel Chinese (double-byte) mode (`FS .`). Unmodifiable.
+  static final Uint8List cancelChineseMode = Uint8List.fromList([
+    0x1C,
+    0x2E,
+  ]).asUnmodifiableView();
 
-  /// Feed and partial cut (`GS V B 0`).
-  static final Uint8List cut = Uint8List.fromList([0x1D, 0x56, 0x42, 0x00]);
+  /// Feed and partial cut (`GS V B 0`). Unmodifiable.
+  static final Uint8List cut = Uint8List.fromList([
+    0x1D,
+    0x56,
+    0x42,
+    0x00,
+  ]).asUnmodifiableView();
 
   /// Print and feed [lines] lines (`ESC d n`), clamped to 0..255.
   static Uint8List feed(int lines) =>

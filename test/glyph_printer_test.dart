@@ -3,6 +3,13 @@ import 'dart:typed_data';
 import 'package:glyphprint/glyphprint.dart';
 import 'package:test/test.dart';
 
+class _NoRows implements ReceiptLayout {
+  const _NoRows();
+
+  @override
+  List<PrintRow> build(Receipt r, PaperWidth p, ReceiptLabels l) => const [];
+}
+
 class FakeTransport implements PrinterTransport {
   FakeTransport({this.failConnect, this.failSend, this.failDisconnect});
 
@@ -121,6 +128,15 @@ void main() {
       final p80 = GlyphPrinter(paper: PaperWidth.mm80).render(receipt());
       expect(p58.sublist(2, 8), [0x1D, 0x76, 0x30, 0x00, 0x30, 0x00]);
       expect(p80.sublist(2, 8), [0x1D, 0x76, 0x30, 0x00, 0x48, 0x00]);
+    });
+
+    test('render returns a fresh, mutable list every time', () {
+      final p = GlyphPrinter(layout: const _NoRows(), feedLines: 0, cut: false);
+      final first = p.render(receipt());
+      expect(first, [0x1B, 0x40]);
+      first[0] = 0;
+      expect(p.render(receipt()), [0x1B, 0x40]);
+      expect(EscPos.initialize, [0x1B, 0x40]);
     });
 
     test('empty receipt renders and ends with the cut', () {
