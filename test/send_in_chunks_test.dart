@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:glyphprint/glyphprint.dart';
@@ -54,21 +55,32 @@ void main() {
       expect(calls, 0);
     });
 
-    test('pause is awaited between chunks but not after the last', () async {
-      final sw = Stopwatch()..start();
-      final stamps = <int>[];
-      await sendInChunks(
-        Uint8List(9),
-        chunkSize: 3,
-        pause: const Duration(milliseconds: 60),
-        write: (_) async => stamps.add(sw.elapsedMilliseconds),
+    test('pause is requested between chunks but not after the last', () async {
+      final requested = <Duration>[];
+      final zone = Zone.current.fork(
+        specification: ZoneSpecification(
+          createTimer: (self, parent, zone, duration, f) {
+            requested.add(duration);
+            // Fire immediately: deterministic, no wall-clock dependence.
+            return parent.createTimer(zone, Duration.zero, f);
+          },
+        ),
       );
-      final total = sw.elapsedMilliseconds;
-      expect(stamps.length, 3);
-      expect(stamps[1] - stamps[0], greaterThanOrEqualTo(50));
-      expect(stamps[2] - stamps[1], greaterThanOrEqualTo(50));
-      // No trailing pause after the last chunk.
-      expect(total - stamps[2], lessThan(40));
+      var writes = 0;
+      await zone.run(
+        () => sendInChunks(
+          Uint8List(9),
+          chunkSize: 3,
+          pause: const Duration(milliseconds: 300),
+          write: (_) async => writes++,
+        ),
+      );
+      expect(writes, 3);
+      // Exactly two pauses for three chunks.
+      expect(requested, [
+        const Duration(milliseconds: 300),
+        const Duration(milliseconds: 300),
+      ]);
     });
   });
 }

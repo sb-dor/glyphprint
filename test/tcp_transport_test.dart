@@ -68,6 +68,56 @@ void main() {
     await s2.close();
   });
 
+  test('concurrent connect calls open exactly one socket', () async {
+    var accepted = 0;
+    final s2 = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final first = Completer<void>();
+    final sockets = <Socket>[];
+    s2.listen((s) {
+      sockets.add(s);
+      accepted++;
+      if (!first.isCompleted) first.complete();
+    });
+    final t = TcpTransport(host: '127.0.0.1', port: s2.port);
+    await Future.wait([t.connect(), t.connect()]);
+    await first.future;
+    // Both connects have completed; any second connection would already be
+    // in the accept queue behind this round trip.
+    await t.send(Uint8List.fromList([1]));
+    await t.disconnect();
+    expect(accepted, 1);
+    for (final s in sockets) {
+      s.destroy();
+    }
+    await s2.close();
+  });
+
+  test('concurrent sends share one connection and both arrive', () async {
+    var accepted = 0;
+    final s2 = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final got = <int>[];
+    final closed = Completer<void>();
+    s2.listen((s) {
+      accepted++;
+      s.listen(
+        got.addAll,
+        onDone: () {
+          if (!closed.isCompleted) closed.complete();
+        },
+      );
+    });
+    final t = TcpTransport(host: '127.0.0.1', port: s2.port);
+    await Future.wait([
+      t.send(Uint8List.fromList([1, 2])),
+      t.send(Uint8List.fromList([3, 4])),
+    ]);
+    await t.disconnect();
+    await closed.future.timeout(const Duration(seconds: 5));
+    expect(accepted, 1);
+    expect(got, [1, 2, 3, 4]);
+    await s2.close();
+  });
+
   test('invalid host throws invalidAddress', () async {
     for (final h in ['bad host!', '']) {
       final t = TcpTransport(host: h);

@@ -27,6 +27,8 @@ class TcpTransport implements PrinterTransport {
   final Duration timeout;
 
   Socket? _socket;
+  Future<void>? _connecting;
+  Future<void> _sendQueue = Future<void>.value();
 
   @override
   String get displayName => 'TCP $host:$port';
@@ -40,8 +42,13 @@ class TcpTransport implements PrinterTransport {
   /// host, and `PrinterTransportFailure.connectionFailed` (with the original
   /// error as `cause`) if the socket cannot be opened.
   @override
-  Future<void> connect() async {
-    if (_socket != null) return;
+  Future<void> connect() {
+    if (_socket != null) return Future<void>.value();
+    // Concurrent callers share one in-flight attempt, so no socket leaks.
+    return _connecting ??= _open().whenComplete(() => _connecting = null);
+  }
+
+  Future<void> _open() async {
     if (host.isEmpty || !_validHost.hasMatch(host)) {
       throw PrinterTransportException(
         PrinterTransportFailure.invalidAddress,
@@ -63,9 +70,20 @@ class TcpTransport implements PrinterTransport {
   /// A failed write drops the socket and throws
   /// `PrinterTransportFailure.sendFailed` with the original error as `cause`.
   @override
-  Future<void> send(Uint8List data) async {
-    if (_socket == null) await connect();
-    final socket = _socket!;
+  Future<void> send(Uint8List data) {
+    // A socket cannot take new data while a flush is pending, so sends run
+    // one after another.
+    final result = _sendQueue.then((_) => _sendNow(data));
+    _sendQueue = result.then((_) {}, onError: (_) {});
+    return result;
+  }
+
+  Future<void> _sendNow(Uint8List data) async {
+    await connect();
+    final socket = _socket;
+    if (socket == null) {
+      throw const PrinterTransportException(PrinterTransportFailure.sendFailed);
+    }
     try {
       socket.add(data);
       await socket.flush();
