@@ -1,0 +1,122 @@
+@TestOn('vm')
+library;
+
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:glyphprint/glyphprint.dart';
+import 'package:test/test.dart';
+
+void main() {
+  late ServerSocket server;
+  late List<int> received;
+  late Completer<void> done;
+
+  setUp(() async {
+    received = [];
+    done = Completer<void>();
+    server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((s) {
+      s.listen(
+        received.addAll,
+        onDone: () {
+          if (!done.isCompleted) done.complete();
+        },
+      );
+    });
+  });
+
+  tearDown(() => server.close());
+
+  test('defaults and displayName', () {
+    final t = TcpTransport(host: 'printer.local');
+    expect(t.displayName, 'TCP printer.local:9100');
+  });
+
+  test('connect + send + disconnect delivers exact bytes', () async {
+    final t = TcpTransport(host: '127.0.0.1', port: server.port);
+    expect(t.isConnected, isFalse);
+    await t.connect();
+    expect(t.isConnected, isTrue);
+    await t.send(Uint8List.fromList([1, 2, 3]));
+    await t.disconnect();
+    expect(t.isConnected, isFalse);
+    await done.future.timeout(const Duration(seconds: 5));
+    expect(received, [1, 2, 3]);
+  });
+
+  test('send connects first when not connected', () async {
+    final t = TcpTransport(host: '127.0.0.1', port: server.port);
+    await t.send(Uint8List.fromList([9]));
+    expect(t.isConnected, isTrue);
+    await t.disconnect();
+    await done.future.timeout(const Duration(seconds: 5));
+    expect(received, [9]);
+  });
+
+  test('connect is idempotent', () async {
+    var accepted = 0;
+    final s2 = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    s2.listen((_) => accepted++);
+    final t = TcpTransport(host: '127.0.0.1', port: s2.port);
+    await t.connect();
+    await t.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(accepted, 1);
+    await t.disconnect();
+    await s2.close();
+  });
+
+  test('invalid host throws invalidAddress', () async {
+    for (final h in ['bad host!', '']) {
+      final t = TcpTransport(host: h);
+      await expectLater(
+        t.connect(),
+        throwsA(
+          isA<PrinterTransportException>().having(
+            (e) => e.failure,
+            'failure',
+            PrinterTransportFailure.invalidAddress,
+          ),
+        ),
+      );
+    }
+  });
+
+  test('closed port throws connectionFailed with cause', () async {
+    final tmp = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final port = tmp.port;
+    await tmp.close();
+    final t = TcpTransport(host: '127.0.0.1', port: port);
+    await expectLater(
+      t.connect(),
+      throwsA(
+        isA<PrinterTransportException>()
+            .having(
+              (e) => e.failure,
+              'failure',
+              PrinterTransportFailure.connectionFailed,
+            )
+            .having((e) => e.cause, 'cause', isNotNull),
+      ),
+    );
+    expect(t.isConnected, isFalse);
+  });
+
+  test('send with invalid host throws a PrinterTransportException', () async {
+    final t = TcpTransport(host: 'bad host!');
+    await expectLater(
+      t.send(Uint8List(1)),
+      throwsA(isA<PrinterTransportException>()),
+    );
+  });
+
+  test('disconnect twice does not throw', () async {
+    final t = TcpTransport(host: '127.0.0.1', port: server.port);
+    await t.connect();
+    await t.disconnect();
+    await t.disconnect();
+    expect(t.isConnected, isFalse);
+  });
+}

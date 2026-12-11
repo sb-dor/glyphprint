@@ -1,0 +1,94 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'printer_transport.dart';
+import 'printer_transport_exception.dart';
+
+final RegExp _validHost = RegExp(r'^[a-zA-Z0-9.\-_]+$');
+
+/// Sends bytes to a network printer over a raw TCP socket (port 9100 by
+/// default, the de-facto standard for ESC/POS printers).
+class TcpTransport implements PrinterTransport {
+  /// Creates a transport for [host]:[port]. Nothing is opened until [connect]
+  /// or [send].
+  TcpTransport({
+    required this.host,
+    this.port = 9100,
+    this.timeout = const Duration(seconds: 5),
+  });
+
+  /// Printer host name or IP address.
+  final String host;
+
+  /// Printer TCP port.
+  final int port;
+
+  /// How long to wait for the connection to open.
+  final Duration timeout;
+
+  Socket? _socket;
+
+  @override
+  String get displayName => 'TCP $host:$port';
+
+  @override
+  bool get isConnected => _socket != null;
+
+  /// Opens the socket. Does nothing if already connected.
+  ///
+  /// Throws `PrinterTransportFailure.invalidAddress` for an empty or malformed
+  /// host, and `PrinterTransportFailure.connectionFailed` (with the original
+  /// error as `cause`) if the socket cannot be opened.
+  @override
+  Future<void> connect() async {
+    if (_socket != null) return;
+    if (host.isEmpty || !_validHost.hasMatch(host)) {
+      throw PrinterTransportException(
+        PrinterTransportFailure.invalidAddress,
+        cause: host,
+      );
+    }
+    try {
+      _socket = await Socket.connect(host, port, timeout: timeout);
+    } catch (e) {
+      throw PrinterTransportException(
+        PrinterTransportFailure.connectionFailed,
+        cause: e,
+      );
+    }
+  }
+
+  /// Writes [data] and awaits `flush()`, connecting first if needed.
+  ///
+  /// A failed write drops the socket and throws
+  /// `PrinterTransportFailure.sendFailed` with the original error as `cause`.
+  @override
+  Future<void> send(Uint8List data) async {
+    if (_socket == null) await connect();
+    final socket = _socket!;
+    try {
+      socket.add(data);
+      await socket.flush();
+    } catch (e) {
+      _socket = null;
+      socket.destroy();
+      throw PrinterTransportException(
+        PrinterTransportFailure.sendFailed,
+        cause: e,
+      );
+    }
+  }
+
+  /// Closes the socket. Safe to call when not connected, and twice.
+  @override
+  Future<void> disconnect() async {
+    final socket = _socket;
+    _socket = null;
+    if (socket == null) return;
+    try {
+      await socket.close();
+    } catch (_) {
+      socket.destroy();
+    }
+  }
+}
