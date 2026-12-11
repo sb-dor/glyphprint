@@ -8,11 +8,13 @@ import 'printer_transport_exception.dart';
 /// Has the same constructor as the real one so shared code compiles; [connect]
 /// and [send] throw `PrinterTransportFailure.unsupportedPlatform`.
 class TcpTransport implements PrinterTransport {
-  /// Creates a stub; the arguments are ignored.
+  /// Creates a stub. The arguments are stored (they appear in [displayName])
+  /// but no connection is ever made.
   TcpTransport({
     required this.host,
     this.port = 9100,
     this.timeout = const Duration(seconds: 5),
+    this.sendTimeout = const Duration(seconds: 30),
   });
 
   /// Printer host name or IP address.
@@ -23,6 +25,9 @@ class TcpTransport implements PrinterTransport {
 
   /// Connect timeout (unused on this platform).
   final Duration timeout;
+
+  /// Send timeout (unused on this platform).
+  final Duration sendTimeout;
 
   @override
   String get displayName => 'TCP $host:$port';

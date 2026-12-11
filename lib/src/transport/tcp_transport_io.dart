@@ -15,6 +15,7 @@ class TcpTransport implements PrinterTransport {
     required this.host,
     this.port = 9100,
     this.timeout = const Duration(seconds: 5),
+    this.sendTimeout = const Duration(seconds: 30),
   });
 
   /// Printer host name or IP address.
@@ -25,6 +26,10 @@ class TcpTransport implements PrinterTransport {
 
   /// How long to wait for the connection to open.
   final Duration timeout;
+
+  /// How long [send] waits for the written bytes to be flushed, for example
+  /// when the printer stops reading. On timeout the socket is dropped.
+  final Duration sendTimeout;
 
   Socket? _socket;
   Future<void>? _connecting;
@@ -67,8 +72,9 @@ class TcpTransport implements PrinterTransport {
 
   /// Writes [data] and awaits `flush()`, connecting first if needed.
   ///
-  /// A failed write drops the socket and throws
-  /// `PrinterTransportFailure.sendFailed` with the original error as `cause`.
+  /// A failed write, or a flush that takes longer than [sendTimeout], drops
+  /// the socket and throws `PrinterTransportFailure.sendFailed` with the
+  /// original error (a `TimeoutException` on timeout) as `cause`.
   @override
   Future<void> send(Uint8List data) {
     // A socket cannot take new data while a flush is pending, so sends run
@@ -86,7 +92,7 @@ class TcpTransport implements PrinterTransport {
     }
     try {
       socket.add(data);
-      await socket.flush();
+      await socket.flush().timeout(sendTimeout);
     } catch (e) {
       _socket = null;
       socket.destroy();

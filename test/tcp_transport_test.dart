@@ -32,6 +32,45 @@ void main() {
   test('defaults and displayName', () {
     final t = TcpTransport(host: 'printer.local');
     expect(t.displayName, 'TCP printer.local:9100');
+    expect(t.sendTimeout, const Duration(seconds: 30));
+  });
+
+  test('a flush that never completes times out with sendFailed', () async {
+    // Accepts connections but never reads from them, so a payload larger
+    // than the OS socket buffers can never be flushed.
+    final stuck = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final accepted = <Socket>[];
+    stuck.listen(accepted.add);
+    addTearDown(() async {
+      for (final s in accepted) {
+        s.destroy();
+      }
+      await stuck.close();
+    });
+
+    final t = TcpTransport(
+      host: '127.0.0.1',
+      port: stuck.port,
+      sendTimeout: const Duration(milliseconds: 300),
+    );
+    final big = t.send(Uint8List(16 * 1024 * 1024));
+    final small = t.send(Uint8List.fromList([1, 2, 3]));
+    await expectLater(
+      big,
+      throwsA(
+        isA<PrinterTransportException>()
+            .having(
+              (e) => e.failure,
+              'failure',
+              PrinterTransportFailure.sendFailed,
+            )
+            .having((e) => e.cause, 'cause', isA<TimeoutException>()),
+      ),
+    );
+    expect(t.isConnected, isFalse);
+    // The queued send is not stuck behind the timed-out one.
+    await small.timeout(const Duration(seconds: 5));
+    await t.disconnect();
   });
 
   test('connect + send + disconnect delivers exact bytes', () async {
