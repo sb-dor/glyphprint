@@ -1,0 +1,91 @@
+/// Text helpers shared by the receipt layouts. Library-private to
+/// `lib/src/layout`; not exported from the package.
+library;
+
+/// Width of the item-name column.
+int nameWidth(int cols) => cols >= 40 ? 20 : 12;
+
+/// Width of the quantity column.
+int qtyWidth(int cols) => cols >= 40 ? 8 : 6;
+
+/// Width of the price column.
+int priceWidth(int cols) => cols >= 40 ? 8 : 6;
+
+/// Width of the amount column: what is left of [cols].
+int totalWidth(int cols) =>
+    cols - nameWidth(cols) - qtyWidth(cols) - priceWidth(cols);
+
+/// Formats [v] without trailing zeros, rounded to two decimals:
+/// `22.0` → `22`, `20.90` → `20.9`.
+///
+/// Prints `0` for `-0.0` and for values that round to zero (`-0.001`).
+/// Throws [ArgumentError] when [v] is NaN or infinite.
+String formatAmount(double v) {
+  if (!v.isFinite) {
+    throw ArgumentError.value(v, 'v', 'Amount must be finite');
+  }
+  if (v == v.truncateToDouble()) {
+    return v == 0 ? '0' : v.toInt().toString();
+  }
+  final s = v
+      .toStringAsFixed(2)
+      .replaceFirst(RegExp(r'0+$'), '')
+      .replaceFirst(RegExp(r'\.$'), '');
+  return s == '-0' ? '0' : s;
+}
+
+/// Left-aligns [s] in a field of [width] characters, truncating it if it is
+/// too long.
+String padEnd(String s, int width) =>
+    s.length >= width ? s.substring(0, width) : s + ' ' * (width - s.length);
+
+/// Right-aligns [s] in a field of [width] characters. A longer [s] is
+/// returned unchanged (not truncated), as in the original layout.
+String padStart(String s, int width) =>
+    s.length >= width ? s : ' ' * (width - s.length) + s;
+
+/// A row indented to the quantity column: [label] on the left, [value]
+/// right-aligned to the end of the line.
+///
+/// On narrow paper a large value may not fit with the full indent; the indent
+/// is then shrunk just enough to keep label and value on one line with at
+/// least [minGap] spaces between them.
+String qtyRow(String label, String value, int cols, {int minGap = 1}) {
+  final nw = nameWidth(cols);
+  final remaining = cols - nw;
+  final gap = remaining - label.length - value.length;
+  if (gap >= minGap) return ' ' * nw + label + ' ' * gap + value;
+  final indent = (cols - label.length - value.length - minGap).clamp(0, nw);
+  final spacer = cols - indent - label.length - value.length;
+  if (spacer < minGap) return '$label ${' ' * (minGap - 1)}$value';
+  return ' ' * indent + label + ' ' * spacer + value;
+}
+
+/// Item row 2: [nameWidth] spaces, then [qty], [price] and [total]
+/// right-aligned in their columns.
+String itemAmountsRow(String qty, String price, String total, int cols) =>
+    ' ' * nameWidth(cols) +
+    padStart(qty, qtyWidth(cols)) +
+    padStart(price, priceWidth(cols)) +
+    padStart(total, totalWidth(cols));
+
+/// Column header: `№  name`, quantity, price and [sumLabel] columns.
+String columnHeader(
+  int cols, {
+  required String number,
+  required String name,
+  required String qty,
+  required String price,
+  required String sumLabel,
+}) =>
+    padEnd('$number  $name', nameWidth(cols)) +
+    padStart(qty, qtyWidth(cols)) +
+    padStart(price, priceWidth(cols)) +
+    padStart(sumLabel, totalWidth(cols));
+
+/// Formats [dt] as `dd.MM.yy HH:mm`.
+String formatDate(DateTime dt) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(dt.day)}.${two(dt.month)}.${two(dt.year % 100)} '
+      '${two(dt.hour)}:${two(dt.minute)}';
+}
