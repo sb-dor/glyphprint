@@ -91,6 +91,7 @@ void main() {
       double? previousBalance,
       double? currentBalance,
       String? statusLabel,
+      String? receiptMessage,
     }) => Receipt(
       storeName: store,
       printedAt: at,
@@ -100,6 +101,7 @@ void main() {
       previousBalance: previousBalance,
       currentBalance: currentBalance,
       statusLabel: statusLabel,
+      receiptMessage: receiptMessage,
       items: [
         ReceiptItem(
           id: '1',
@@ -315,6 +317,30 @@ void main() {
       expect(status.bold, isTrue);
       expect(status.align, RowAlign.center);
       expect(rows[rows.indexOf(status) - 1].text, '-' * 48);
+    });
+
+    test('receipt message: plain, centered, after customer, before status', () {
+      final rows = build(
+        receipt(
+          customerName: 'Mansur',
+          receiptMessage: 'Спасибо за покупку!',
+          statusLabel: 'НЕ ПОДТВЕРЖДЕНО',
+        ),
+      );
+      final t = texts(rows);
+      final m = t.indexOf('Спасибо за покупку!');
+      expect(m, greaterThan(t.indexOf('Mansur')));
+      expect(m, lessThan(t.indexOf('НЕ ПОДТВЕРЖДЕНО')));
+      expect(t[m - 1], '-' * 48);
+      expect(t[m + 1], '-' * 48);
+      expect(rows[m].bold, isFalse);
+      expect(rows[m].align, RowAlign.center);
+    });
+
+    test('no receipt message row when it is null or empty', () {
+      final base = texts(build(receipt()));
+      expect(texts(build(receipt(receiptMessage: ''))), base);
+      expect(base.where((s) => s == '-' * 48), hasLength(2));
     });
 
     test('empty receipt builds', () {

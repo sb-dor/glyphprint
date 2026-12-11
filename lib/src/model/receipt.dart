@@ -43,6 +43,10 @@ class Receipt {
   final String? customerName;
 
   /// Optional message printed near the end of the receipt.
+  ///
+  /// `StandardLayout` prints it centered after the customer section and
+  /// before [statusLabel], after a separator row; null or empty prints
+  /// nothing. `DetailedLayout` does not print it, like the original layout.
   final String? receiptMessage;
 
   /// Customer balance before this receipt.

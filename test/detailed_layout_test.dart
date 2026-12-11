@@ -183,6 +183,16 @@ void main() {
     expect(row, '${' ' * 8}3 шт. x12500 =37500 сум.');
   });
 
+  test('receiptMessage is not printed', () {
+    final r = Receipt(
+      storeName: 'Магазин',
+      printedAt: at,
+      receiptMessage: 'Спасибо за покупку!',
+      items: const [],
+    );
+    expect(texts(build(r)).any((s) => s.contains('Спасибо')), isFalse);
+  });
+
   test('a padRow overflow keeps a single space', () {
     final label = 'X' * 30;
     final t = texts(

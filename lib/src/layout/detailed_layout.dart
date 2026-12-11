@@ -30,8 +30,8 @@ import 'receipt_layout.dart';
 ///
 /// When [Receipt.cash] is set, the cash line prints it and the change line
 /// prints `cash - total`. Without it, as in the original layout, the cash line
-/// repeats the total and the change line is `0`. The customer section and
-/// [Receipt.statusLabel] are not printed.
+/// repeats the total and the change line is `0`. The customer section,
+/// [Receipt.receiptMessage] and [Receipt.statusLabel] are not printed.
 class DetailedLayout implements ReceiptLayout {
   /// Creates the detailed layout.
   const DetailedLayout();

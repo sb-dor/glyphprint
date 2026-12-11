@@ -7,7 +7,8 @@ import 'layout_helpers.dart';
 import 'receipt_layout.dart';
 
 /// The standard receipt layout: store name large and bold, dash separators,
-/// per-item discount rows, and optional customer and status sections.
+/// per-item discount rows, and optional customer, message and status
+/// sections.
 ///
 /// ```
 ///           StoreName          ← bold, scale 2, centered
@@ -64,6 +65,13 @@ class StandardLayout implements ReceiptLayout {
 
     if (receipt.customerCode != null || receipt.customerName != null) {
       _writeCustomer(rows, receipt, cols, labels, dashes);
+    }
+
+    final message = receipt.receiptMessage;
+    if (message != null && message.isNotEmpty) {
+      rows
+        ..add(dashes)
+        ..add(PrintRow(message, align: RowAlign.center));
     }
 
     final status = receipt.statusLabel;
