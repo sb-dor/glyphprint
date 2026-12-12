@@ -43,9 +43,8 @@ class RowRenderer {
       }
       final font = row.bold ? bold : regular;
       final scale = row.scale < 1 ? 1 : row.scale;
-      final hs = (row.heightScale ?? scale) < 1
-          ? 1
-          : (row.heightScale ?? scale);
+      final rawHs = row.heightScale ?? scale;
+      final hs = rawHs < 1 ? 1 : rawHs;
       for (final runes in _layout(row.text, scale)) {
         lines.add(_Line(runes, font, scale, hs, row.align));
         height += font.cellHeight * hs;

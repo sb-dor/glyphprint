@@ -25,6 +25,9 @@ class Bitmap {
   /// area-averaged down first (aspect kept, height rounded, at least one
   /// row), then reduced to 1 bit: with [dither] by Floyd-Steinberg error
   /// diffusion, otherwise a pixel is ink when its gray is below [threshold].
+  /// Lines and dots thinner than the downscale ratio can fade or vanish.
+  /// The working buffer takes 8 bytes per source pixel, so decode big
+  /// images at a reduced size where you can and always pass [maxWidth].
   ///
   /// Throws [ArgumentError] for a negative size, a buffer of the wrong
   /// length or a [maxWidth] below 1. A zero width or height gives an empty
@@ -52,7 +55,9 @@ class Bitmap {
 
   /// Builds a 1-bit bitmap from decoded 8-bit gray pixels ([luma] is
   /// row-major, 0 = black = ink). Options and errors are as for
-  /// [Bitmap.fromRgba].
+  /// [Bitmap.fromRgba]. As there, features thinner than the downscale ratio
+  /// can fade or vanish, and the working buffer takes 8 bytes per source
+  /// pixel, so pass [maxWidth] for big images.
   factory Bitmap.fromLuma(
     int width,
     int height,
@@ -234,7 +239,9 @@ class Bitmap {
 
   /// Returns a copy scaled down to [width] dots wide by area averaging
   /// (aspect kept, height rounded, at least one row). A target dot is ink
-  /// when at least half of the source area it covers is ink.
+  /// when at least half of the source area it covers is ink, so lines
+  /// thinner than the downscale ratio can fade or vanish. The working buffer
+  /// takes 8 bytes per source dot.
   ///
   /// When [width] is not smaller than [this.width] an equal copy is
   /// returned. Throws [ArgumentError] when [width] is below 1.
