@@ -172,12 +172,48 @@ const uzbekSlipLabels = ReceiptLabels(
   thanks: 'XARIDINGIZ UCHUN RAHMAT!',
 );
 
+/// Kazakh captions for the sales slip. Illustrative: the slip captions
+/// (`slipTitle` to `thanks`) still need a native speaker's review before
+/// you use them in production.
+const kazakhSlipLabels = ReceiptLabels(
+  date: 'Күні:',
+  name: 'Атауы',
+  nameShort: 'Ат',
+  qty: 'Саны',
+  price: 'Бағасы',
+  sum: 'Сомасы',
+  subtotal: 'БАРЛЫҒЫ:',
+  discountTotal: 'Жеңілдік сомасы:',
+  discount: 'Жеңілдік',
+  totalDue: 'ТӨЛЕУГЕ:',
+  cash: 'ҚОЛМА-ҚОЛ:',
+  change: 'ҚАЙТАРЫМ:',
+  currency: 'теңге',
+  // TODO(native review): the slip captions below.
+  slipTitle: 'САТУ ЧЕГІ',
+  slipNumberLabel: 'Чек №',
+  timeLabel: 'Уақыты:',
+  sellerLabel: 'Сатушы:',
+  customerLabel: 'Клиент:',
+  skuLabel: 'Артикул:',
+  slipSubtotal: 'Жалпы сома:',
+  slipTotal: 'БАРЛЫҒЫ:',
+  discountLabel: 'Жеңілдік:',
+  paymentLabel: 'Төлем:',
+  changeLabel: 'Қайтарым:',
+  owedLabel: 'Қарыз:',
+  owedUntilLabel: 'Мерзімі:',
+  whatsappLabel: 'WhatsApp:',
+  phoneLabel: 'Телефон:',
+  instagramLabel: 'Instagram:',
+  addressLabel: 'Мекенжай:',
+  contactWith: 'Байланыс:',
+  thanks: 'САТЫП АЛҒАНЫҢЫЗҒА РАХМЕТ!',
+);
+
 /// The captions for a sales slip in [language] (`ru`, `kk` or `uz`).
-///
-/// The Kazakh set only translates the receipt captions; its slip captions
-/// stay Russian until you supply your own.
 ReceiptLabels slipLabels(String language) => switch (language) {
-  'kk' => kazakhLabels,
+  'kk' => kazakhSlipLabels,
   'uz' => uzbekSlipLabels,
   _ => slipRuLabels,
 };
@@ -254,7 +290,7 @@ Receipt exampleSlipReceipt({String language = 'ru'}) {
           tagline: 'ЖҮК КӨЛІКТЕРІНЕ ҚОСАЛҚЫ БӨЛШЕКТЕР',
           brands: 'Brand-A, Brand-B, Brand-C',
           topNote: 'Орнатар алдында артикулды тексеріңіз',
-          bottomNote: 'Жарамды тауарды 3 күн ішінде айырбастауға болады',
+          bottomNote: 'Жарамды тауарды 3\u00A0күн ішінде айырбастауға болады',
           whatsapp: '+000 000 00 00 00',
           phone: '+000 000 00 00 00',
           instagram: '@demo_auto',
@@ -293,7 +329,7 @@ Receipt exampleSlipReceipt({String language = 'ru'}) {
           tagline: 'YUK MASHINALARI UCHUN EHTIYOT QISMLAR',
           brands: 'Brand-A, Brand-B, Brand-C',
           topNote: 'Oʻrnatishdan oldin artikulni tekshiring',
-          bottomNote: 'Yaroqli tovarni 3 kun ichida almashtirish mumkin',
+          bottomNote: 'Yaroqli tovarni 3\u00A0kun ichida almashtirish mumkin',
           whatsapp: '+000 000 00 00 00',
           phone: '+000 000 00 00 00',
           instagram: '@demo_auto',
@@ -332,7 +368,8 @@ Receipt exampleSlipReceipt({String language = 'ru'}) {
           tagline: 'ЗАПЧАСТИ ДЛЯ ГРУЗОВЫХ АВТО',
           brands: 'Brand-A, Brand-B, Brand-C',
           topNote: 'Перед установкой проверьте артикул',
-          bottomNote: 'Обмен исправного товара возможен в течение 3 дней',
+          // A no-break space (U+00A0) keeps «3 дней» on one line.
+          bottomNote: 'Обмен исправного товара возможен в течение 3\u00A0дней',
           whatsapp: '+000 000 00 00 00',
           phone: '+000 000 00 00 00',
           instagram: '@demo_auto',

@@ -52,6 +52,42 @@ void main() {
     }
   });
 
+  test('Kazakh slips use Kazakh slip captions, not the Russian defaults', () {
+    expect(slipLabels('kk'), same(kazakhSlipLabels));
+    final rows = const SlipLayout().build(
+      exampleSlipReceipt(language: 'kk'),
+      PaperWidth.mm80,
+      slipLabels('kk'),
+    );
+    final text = rows.map((r) => r.text).join('\n');
+    expect(text, contains('САТУ ЧЕГІ'));
+    expect(text, contains('САТЫП АЛҒАНЫҢЫЗҒА РАХМЕТ!'));
+    for (final ru in ['ТОВАРНЫЙ ЧЕК', 'Продавец:', 'ИТОГО:', 'СПАСИБО']) {
+      expect(text, isNot(contains(ru)), reason: ru);
+    }
+  });
+
+  test('every example slip rune is in the bundled fonts', () {
+    for (final lang in ['ru', 'kk', 'uz']) {
+      final rows = const SlipLayout().build(
+        exampleSlipReceipt(language: lang),
+        PaperWidth.mm80,
+        slipLabels(lang),
+      );
+      for (final row in rows) {
+        final font = row.bold ? BitmapFont.bold : BitmapFont.regular;
+        for (final r in row.text.runes) {
+          if (r == 0xA0) continue; // drawn as a space
+          expect(
+            font.supports(r),
+            isTrue,
+            reason: '$lang U+${r.toRadixString(16)}',
+          );
+        }
+      }
+    }
+  });
+
   test('example logo is drawn in code and fits 58 mm', () {
     final logo = exampleLogo();
     expect(logo.width, lessThanOrEqualTo(PaperWidth.mm58.dots));
