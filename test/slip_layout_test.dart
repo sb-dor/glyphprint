@@ -1,0 +1,492 @@
+import 'package:glyphprint/glyphprint.dart';
+import 'package:glyphprint/src/layout/layout_helpers.dart';
+import 'package:test/test.dart';
+
+void main() {
+  const layout = SlipLayout();
+  const labels = ReceiptLabels(currency: 'сом.');
+  final at = DateTime(2026, 8, 4, 12, 27);
+  const item = ReceiptItem(
+    id: '1',
+    label: 'SOF PREMIUM памперс раз 4',
+    unit: 'уп',
+    price: 135,
+    qty: 1,
+  );
+
+  Bitmap logo() {
+    final b = Bitmap(40, 10);
+    for (var y = 0; y < 10; y++) {
+      for (var x = 0; x < 40; x++) {
+        b.set(x, y);
+      }
+    }
+    return b;
+  }
+
+  ShopProfile fullShop({String? name = 'АВТО.ЗАПЧАСТИ', String? qrLink}) =>
+      ShopProfile(
+        name: name,
+        tagline: 'ЗАПЧАСТИ ДЛЯ ГРУЗОВЫХ АВТО',
+        brands: 'Mercedes-Benz, Atego, Actros',
+        logo: logo(),
+        topNote: 'Перед установкой проверьте артикул',
+        bottomNote: 'Обмен исправного товара возможен в течение 3 дней',
+        whatsapp: '+992 870 555 597',
+        phone: '+992 870 555 597',
+        instagram: '@taj_truck_',
+        address: 'Душанбе, ул. Айни, 233',
+        qrLink: qrLink ?? 'https://example.com/shop',
+      );
+
+  Receipt receipt({
+    ShopProfile? shop,
+    List<ReceiptItem> items = const [item],
+    String? slipNumber,
+    String? seller,
+    String? paymentMethod,
+    double? changeGiven,
+    double? owed,
+    DateTime? owedUntil,
+    String? customerName,
+  }) => Receipt(
+    storeName: 'ignored',
+    items: items,
+    printedAt: at,
+    slipNumber: slipNumber,
+    seller: seller,
+    paymentMethod: paymentMethod,
+    changeGiven: changeGiven,
+    owed: owed,
+    owedUntil: owedUntil,
+    customerName: customerName,
+    shop: shop,
+  );
+
+  Receipt full() => receipt(
+    shop: fullShop(),
+    slipNumber: 'ЧК-20260804-714080',
+    seller: 'Сихатфарм Мухаммадсодик',
+    paymentMethod: 'наличными',
+  );
+
+  List<PrintRow> build(
+    Receipt r, [
+    PaperWidth paper = PaperWidth.mm80,
+    ReceiptLabels l = labels,
+  ]) => layout.build(r, paper, l);
+
+  /// One row as comparable data.
+  String d(PrintRow r) {
+    final img = r.image;
+    if (img != null) return 'IMG ${img.width}x${img.height} ${r.align.name}';
+    return '${r.text}|${r.bold ? 'B' : '-'}|${r.scale}|${r.heightScale}'
+        '|${r.align.name}';
+  }
+
+  String t(
+    String text, {
+    bool bold = false,
+    int scale = 1,
+    int? hs,
+    bool center = false,
+  }) => '$text|${bold ? 'B' : '-'}|$scale|$hs|${center ? 'center' : 'left'}';
+
+  List<String> texts(List<PrintRow> rows) => [for (final r in rows) r.text];
+
+  void expectNoDoubleSeparators(List<PrintRow> rows, int cols) {
+    final sep = '-' * cols;
+    for (var i = 1; i < rows.length; i++) {
+      expect(
+        rows[i].text == sep && rows[i - 1].text == sep,
+        isFalse,
+        reason: 'two separators at $i',
+      );
+    }
+  }
+
+  test('full slip on 80 mm yields exactly the expected rows', () {
+    final sep = t('-' * 48);
+    expect(build(full()).map(d).toList(), [
+      'IMG 40x10 center',
+      t('АВТО.ЗАПЧАСТИ', bold: true, scale: 3, hs: 3, center: true),
+      t('ЗАПЧАСТИ ДЛЯ ГРУЗОВЫХ АВТО', bold: true, center: true),
+      t('Mercedes-Benz, Atego, Actros', bold: true, center: true),
+      sep,
+      t('ТОВАРНЫЙ ЧЕК', bold: true, center: true),
+      t('Чек № ЧК-20260804-714080'),
+      t('Дата: 04.08.2026'),
+      t('Время: 12:27'),
+      t('Продавец: Сихатфарм Мухаммадсодик'),
+      sep,
+      t('1. SOF PREMIUM памперс раз 4'),
+      // 3 + 13 + 21 + 11 = 48
+      t('   1 уп x 135,00${' ' * 21}135,00 сом.'),
+      sep,
+      // 12 + 25 + 11 = 48
+      t('Общая сумма:${' ' * 25}135,00 сом.'),
+      // 6 + 31 + 11 = 48
+      t('ИТОГО:${' ' * 31}135,00 сом.', bold: true, hs: 2),
+      t('Оплата: наличными'),
+      sep,
+      t('Перед установкой проверьте артикул'),
+      sep,
+      // 49 runes: wrapped at a word boundary.
+      t('Обмен исправного товара возможен в течение 3'),
+      t('дней'),
+      sep,
+      t('WhatsApp: +992 870 555 597'),
+      t('Телефон: +992 870 555 597'),
+      t('Instagram: @taj_truck_'),
+      t('Адрес: Душанбе, ул. Айни, 233'),
+      // version 2 (25 modules) + 2 * 2 quiet = 29 modules, 6 dots each.
+      'IMG 174x174 center',
+      t('Связаться с АВТО.ЗАПЧАСТИ', center: true),
+      sep,
+      t('СПАСИБО ЗА ПОКУПКУ!', bold: true, center: true),
+      sep,
+    ]);
+  });
+
+  test('full slip on 58 mm', () {
+    final sep = t('-' * 32);
+    expect(build(full(), PaperWidth.mm58).map(d).toList(), [
+      'IMG 40x10 center',
+      t('АВТО.ЗАПЧАСТИ', bold: true, scale: 2, hs: 2, center: true),
+      t('ЗАПЧАСТИ ДЛЯ ГРУЗОВЫХ АВТО', bold: true, center: true),
+      t('Mercedes-Benz, Atego, Actros', bold: true, center: true),
+      sep,
+      t('ТОВАРНЫЙ ЧЕК', bold: true, center: true),
+      t('Чек № ЧК-20260804-714080'),
+      t('Дата: 04.08.2026'),
+      t('Время: 12:27'),
+      t('Продавец: Сихатфарм Мухаммадсодик'),
+      sep,
+      t('1. SOF PREMIUM памперс раз 4'),
+      t('   1 уп x 135,00${' ' * 5}135,00 сом.'),
+      sep,
+      t('Общая сумма:${' ' * 9}135,00 сом.'),
+      t('ИТОГО:${' ' * 15}135,00 сом.', bold: true, hs: 2),
+      t('Оплата: наличными'),
+      sep,
+      t('Перед установкой проверьте'),
+      t('артикул'),
+      sep,
+      t('Обмен исправного товара возможен'),
+      t('в течение 3 дней'),
+      sep,
+      t('WhatsApp: +992 870 555 597'),
+      t('Телефон: +992 870 555 597'),
+      t('Instagram: @taj_truck_'),
+      t('Адрес: Душанбе, ул. Айни, 233'),
+      'IMG 174x174 center',
+      t('Связаться с АВТО.ЗАПЧАСТИ', center: true),
+      sep,
+      t('СПАСИБО ЗА ПОКУПКУ!', bold: true, center: true),
+      sep,
+    ]);
+  });
+
+  test('the full slip renders on both papers', () {
+    for (final paper in PaperWidth.values) {
+      final bmp = RowRenderer(paper: paper).render(build(full(), paper));
+      expect(bmp.width, paper.dots);
+      expect(bmp.height, greaterThan(174 + 10));
+    }
+  });
+
+  test('QR row holds the encoded link', () {
+    final qr = build(full()).firstWhere((r) => r.image?.width == 174).image!;
+    final expected = QrCode.encode(
+      'https://example.com/shop',
+      ecc: QrEcc.medium,
+    ).toBitmap(moduleSize: 6, quietZone: 2);
+    expect(qr.toDebugString(), expected.toDebugString());
+  });
+
+  test(
+    'no shop and no optional fields: title, meta, items, totals, thanks',
+    () {
+      final sep = '-' * 48;
+      final rows = build(receipt());
+      expect(texts(rows), [
+        'ТОВАРНЫЙ ЧЕК',
+        'Дата: 04.08.2026',
+        'Время: 12:27',
+        sep,
+        '1. SOF PREMIUM памперс раз 4',
+        '   1 уп x 135,00${' ' * 21}135,00 сом.',
+        sep,
+        'Общая сумма:${' ' * 25}135,00 сом.',
+        'ИТОГО:${' ' * 31}135,00 сом.',
+        sep,
+        'СПАСИБО ЗА ПОКУПКУ!',
+        sep,
+      ]);
+      expect(rows.any((r) => r.image != null), isFalse);
+      expectNoDoubleSeparators(rows, 48);
+    },
+  );
+
+  test('no items: still prints and no doubled separators', () {
+    final rows = build(receipt(items: const []));
+    expectNoDoubleSeparators(rows, 48);
+    expect(texts(rows), contains('ИТОГО:${' ' * 33}0,00 сом.'));
+  });
+
+  test('blank, dash-only and empty fields are not printed', () {
+    final rows = build(
+      receipt(
+        shop: const ShopProfile(
+          name: '  ',
+          tagline: '—',
+          brands: '-–—',
+          topNote: '',
+          bottomNote: ' - ',
+          whatsapp: '\t',
+          phone: '–',
+          instagram: '',
+          address: '   ',
+          qrLink: '',
+        ),
+        slipNumber: ' ',
+        seller: '-',
+        paymentMethod: '—',
+        customerName: '',
+      ),
+    );
+    expect(texts(rows).first, 'ТОВАРНЫЙ ЧЕК');
+    expect(rows.length, build(receipt()).length);
+    expectNoDoubleSeparators(rows, 48);
+  });
+
+  test('control characters become spaces and values are trimmed', () {
+    final rows = build(receipt(seller: '  Ivan\nPetrov\t'));
+    expect(texts(rows), contains('Продавец: Ivan Petrov'));
+  });
+
+  test('customer line', () {
+    expect(
+      texts(build(receipt(customerName: 'Мансур'))),
+      contains('Клиент: Мансур'),
+    );
+  });
+
+  test('change above zero prints its row, zero does not', () {
+    final row = 'Сдача:${' ' * 33}5,00 сом.';
+    expect(texts(build(receipt(changeGiven: 5))), contains(row));
+    final none = texts(build(receipt(changeGiven: 0)));
+    expect(none.any((s) => s.startsWith('Сдача:')), isFalse);
+  });
+
+  test('owed with a date prints both', () {
+    final t0 = texts(build(receipt(owed: 20, owedUntil: DateTime(2026, 9, 1))));
+    expect(t0, contains('Долг:${' ' * 33}20,00 сом.'));
+    expect(t0, contains('Срок: 01.09.2026'));
+    final zero = texts(build(receipt(owed: 0, owedUntil: DateTime(2026))));
+    expect(zero.any((s) => s.startsWith('Долг:')), isFalse);
+    expect(zero.any((s) => s.startsWith('Срок:')), isFalse);
+  });
+
+  test('item with sku and discount', () {
+    const disc = ReceiptItem(
+      id: '1',
+      label: 'Фильтр',
+      unit: 'шт',
+      price: 100,
+      qty: 1.5,
+      discountPct: 10,
+      sku: 'A-42',
+    );
+    final t0 = texts(build(receipt(items: const [disc])));
+    expect(t0.sublist(t0.indexOf('1. Фильтр'), t0.indexOf('1. Фильтр') + 4), [
+      '1. Фильтр',
+      '   Артикул: A-42',
+      // 3 + 15 + 19 + 11 = 48
+      '   1,5 шт x 100,00${' ' * 19}135,00 сом.',
+      // 3 + 11 + 23 + 11 = 48
+      '   Скидка: 10%${' ' * 23}-15,00 сом.',
+    ]);
+    expect(t0, contains('Общая сумма:${' ' * 25}150,00 сом.'));
+    expect(t0, contains('Скидка:${' ' * 30}-15,00 сом.'));
+    expect(t0, contains('ИТОГО:${' ' * 31}135,00 сом.'));
+  });
+
+  test('a 60-rune name uses scale 1 and is left to the renderer to wrap', () {
+    final name = 'Ш' * 60;
+    final rows = build(receipt(shop: ShopProfile(name: name)));
+    final row = rows.first;
+    expect(row.text, name);
+    expect(row.scale, 1);
+    expect(row.heightScale, 2);
+    expect(row.bold, isTrue);
+    expect(row.align, RowAlign.center);
+    expect(rows[1].text, '-' * 48);
+  });
+
+  test('a short name is capped at scale 3', () {
+    final row = build(receipt(shop: const ShopProfile(name: 'AB'))).first;
+    expect(row.scale, 3);
+    expect(row.heightScale, 3);
+  });
+
+  test('long tagline wraps at word boundaries within cols', () {
+    final words = List.filled(20, 'запчасти').join(' ');
+    final rows = build(receipt(shop: ShopProfile(tagline: words)));
+    final tag = rows.takeWhile((r) => r.text != '-' * 48).toList();
+    expect(tag.length, greaterThan(1));
+    for (final r in tag) {
+      expect(r.text.runes.length, lessThanOrEqualTo(48));
+      expect(r.bold, isTrue);
+      expect(r.align, RowAlign.center);
+    }
+    expect(tag.map((r) => r.text).join(' '), words);
+  });
+
+  test('a word longer than the paper is split, never clipped', () {
+    final word = 'Я' * 70;
+    final rows = build(receipt(shop: ShopProfile(topNote: word)));
+    final i = texts(rows).indexOf('Я' * 48);
+    expect(i, isNot(-1));
+    expect(rows[i + 1].text, 'Я' * 22);
+  });
+
+  group('QR link', () {
+    for (final link in [
+      'ftp://x',
+      'https://a b',
+      'https://пример.рф/магазин',
+      'https://example.com/${'a' * 280}',
+      'example.com',
+      'https://',
+    ]) {
+      test(
+        'invalid "${link.length > 30 ? '${link.substring(0, 30)}...' : link}"'
+        ' prints no QR and no contact row',
+        () {
+          final rows = build(receipt(shop: fullShop(qrLink: link)));
+          expect(rows.where((r) => r.image != null).length, 1); // logo only
+          expect(texts(rows).any((s) => s.startsWith('Связаться с')), isFalse);
+        },
+      );
+    }
+
+    test('valid link gives one image row within the paper', () {
+      for (final paper in PaperWidth.values) {
+        final rows = build(
+          receipt(
+            shop: ShopProfile(qrLink: 'https://example.com/${'q' * 200}'),
+          ),
+          paper,
+        );
+        final images = rows.where((r) => r.image != null).toList();
+        expect(images.length, 1);
+        expect(images.single.image!.width, lessThanOrEqualTo(paper.dots));
+        // No name: no contact row.
+        expect(texts(rows).any((s) => s.startsWith('Связаться с')), isFalse);
+      }
+    });
+
+    test('a 256-character link still fits on 58 mm', () {
+      final link = 'https://example.com/${'q' * (256 - 20)}';
+      expect(link.length, 256);
+      final rows = build(
+        receipt(shop: ShopProfile(qrLink: link)),
+        PaperWidth.mm58,
+      );
+      final img = rows.singleWhere((r) => r.image != null).image!;
+      expect(img.width, lessThanOrEqualTo(384));
+    });
+  });
+
+  test('58 mm justified rows are exactly 32 runes', () {
+    final rows = build(
+      receipt(changeGiven: 5, owed: 12.5, items: const [item, item]),
+      PaperWidth.mm58,
+    );
+    final justified = texts(rows).where(
+      (s) =>
+          s.startsWith('   ') ||
+          s.startsWith('Общая') ||
+          s.startsWith('ИТОГО') ||
+          s.startsWith('Сдача') ||
+          s.startsWith('Долг'),
+    );
+    expect(justified.length, 6);
+    for (final s in justified) {
+      expect(s.runes.length, 32, reason: s);
+    }
+  });
+
+  test('NaN amounts throw ArgumentError', () {
+    const bad = ReceiptItem(
+      id: '1',
+      label: 'x',
+      unit: 'u',
+      price: double.nan,
+      qty: 1,
+    );
+    expect(() => build(receipt(items: const [bad])), throwsArgumentError);
+    expect(
+      () => build(receipt(changeGiven: double.infinity)),
+      throwsArgumentError,
+    );
+    expect(() => build(receipt(owed: double.nan)), throwsArgumentError);
+  });
+
+  test('label overrides apply', () {
+    const en = ReceiptLabels(
+      slipTitle: 'SALES SLIP',
+      date: 'Date:',
+      timeLabel: 'Time:',
+      slipSubtotal: 'Subtotal:',
+      slipTotal: 'TOTAL:',
+      thanks: 'THANK YOU!',
+      currency: 'USD',
+    );
+    final t0 = texts(build(receipt(), PaperWidth.mm80, en));
+    expect(t0.first, 'SALES SLIP');
+    expect(t0, contains('Date: 04.08.2026'));
+    expect(t0, contains('Time: 12:27'));
+    expect(t0, contains('TOTAL:${' ' * 32}135,00 USD'));
+    expect(t0, contains('THANK YOU!'));
+  });
+
+  test('blank title and thanks labels print no empty rows', () {
+    const blank = ReceiptLabels(slipTitle: '', thanks: ' ', currency: 'сом.');
+    final rows = build(receipt(), PaperWidth.mm80, blank);
+    expect(rows.first.text, 'Дата: 04.08.2026');
+    expect(rows.any((r) => r.text.trim().isEmpty), isFalse);
+    expect(rows.last.text, '-' * 48);
+    expectNoDoubleSeparators(rows, 48);
+  });
+
+  test("layoutFor('slip') is a SlipLayout; others unchanged", () {
+    expect(layoutFor('slip'), isA<SlipLayout>());
+    expect(layoutFor('detailed'), isA<DetailedLayout>());
+    expect(layoutFor(null), isA<StandardLayout>());
+    expect(layoutFor('Slip'), isA<StandardLayout>());
+  });
+
+  group('formatMoney', () {
+    test('two decimals with a comma', () {
+      expect(formatMoney(135), '135,00');
+      expect(formatMoney(0.5), '0,50');
+      expect(formatMoney(20.9), '20,90');
+      expect(formatMoney(1.005 + 1e-9), '1,01');
+      expect(formatMoney(-15), '-15,00');
+      expect(formatMoney(1234567.891), '1234567,89');
+    });
+
+    test('negative zero and values rounding to zero print 0,00', () {
+      expect(formatMoney(-0.0), '0,00');
+      expect(formatMoney(-0.001), '0,00');
+    });
+
+    test('NaN and infinity throw', () {
+      expect(() => formatMoney(double.nan), throwsArgumentError);
+      expect(() => formatMoney(double.infinity), throwsArgumentError);
+      expect(() => formatMoney(double.negativeInfinity), throwsArgumentError);
+    });
+  });
+}

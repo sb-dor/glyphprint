@@ -36,6 +36,19 @@ String formatAmount(double v) {
   return s == '-0' ? '0' : s;
 }
 
+/// Formats a money amount with two decimals and a decimal comma:
+/// `135.0` → `135,00`, `20.9` → `20,90`.
+///
+/// Prints `0,00` for `-0.0` and for negative values that round to zero.
+/// Throws [ArgumentError] when [v] is NaN or infinite.
+String formatMoney(double v) {
+  if (!v.isFinite) {
+    throw ArgumentError.value(v, 'v', 'Amount must be finite');
+  }
+  final s = v.toStringAsFixed(2).replaceFirst('.', ',');
+  return s == '-0,00' ? '0,00' : s;
+}
+
 /// Left-aligns [s] in a field of [width] characters, truncating it if it is
 /// too long.
 String padEnd(String s, int width) =>
