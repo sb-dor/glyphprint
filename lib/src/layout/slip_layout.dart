@@ -54,6 +54,11 @@ import 'slip_helpers.dart';
 /// label. A separator is never printed twice in a row, and a slip without a
 /// shop profile starts with the title. Long text wraps; nothing is clipped.
 ///
+/// Each item's quantity row shows the amount before discount (quantity
+/// times price), and a discount line follows when one applies, so the item
+/// amounts add up to the subtotal row. The customer line prints
+/// [Receipt.customerName], or [Receipt.customerCode] when there is no name.
+///
 /// The QR code is printed only for a valid http/https link of at most 256
 /// printable ASCII characters; anything else is skipped silently.
 class SlipLayout implements ReceiptLayout {
@@ -143,7 +148,7 @@ class SlipLayout implements ReceiptLayout {
     final sku = cleanText(item.sku);
     if (sku != null) out.add(PrintRow('$indent${labels.skuLabel} $sku'));
     out.add(
-      PrintRow(indent + justify(qty, _money(item.lineTotal, labels), width)),
+      PrintRow(indent + justify(qty, _money(item.lineSubtotal, labels), width)),
     );
     if (item.hasDiscount) {
       out.add(

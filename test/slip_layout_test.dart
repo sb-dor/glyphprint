@@ -303,13 +303,48 @@ void main() {
       '1. Фильтр',
       '   Артикул: A-42',
       // 3 + 15 + 19 + 11 = 48
-      '   1,5 шт x 100,00${' ' * 19}135,00 сом.',
+      '   1,5 шт x 100,00${' ' * 19}150,00 сом.',
       // 3 + 11 + 23 + 11 = 48
       '   Скидка: 10%${' ' * 23}-15,00 сом.',
     ]);
     expect(t0, contains('Общая сумма:${' ' * 25}150,00 сом.'));
     expect(t0, contains('Скидка:${' ' * 30}-15,00 сом.'));
     expect(t0, contains('ИТОГО:${' ' * 31}135,00 сом.'));
+  });
+
+  test('discounted items: quantity-row amounts add up to the subtotal', () {
+    const a = ReceiptItem(
+      id: '1',
+      label: 'Фильтр',
+      unit: 'шт',
+      price: 100,
+      qty: 1.5,
+      discountPct: 10,
+    );
+    const b = ReceiptItem(
+      id: '2',
+      label: 'Ремень',
+      unit: 'шт',
+      price: 40,
+      qty: 2,
+      discountPct: 25,
+    );
+    final t0 = texts(build(receipt(items: const [a, b])));
+    double amount(String row) => double.parse(
+      row
+          .trim()
+          .split(RegExp(r' +'))
+          .reversed
+          .elementAt(1)
+          .replaceAll(',', '.'),
+    );
+    final qtyRows = t0.where((s) => s.startsWith('   ') && s.contains(' x '));
+    expect(qtyRows.length, 2);
+    final sum = qtyRows.map(amount).reduce((x, y) => x + y);
+    final subtotal = t0.singleWhere((s) => s.startsWith('Общая сумма:'));
+    expect(subtotal, 'Общая сумма:${' ' * 25}230,00 сом.');
+    expect(sum, closeTo(amount(subtotal), 1e-9));
+    expect(t0, contains('ИТОГО:${' ' * 31}195,00 сом.'));
   });
 
   test('a 60-rune name uses scale 1 and is left to the renderer to wrap', () {
@@ -421,12 +456,21 @@ void main() {
   test('NaN amounts throw ArgumentError', () {
     const bad = ReceiptItem(
       id: '1',
-      label: 'x',
+      label: 'Broken item',
       unit: 'u',
       price: double.nan,
       qty: 1,
     );
-    expect(() => build(receipt(items: const [bad])), throwsArgumentError);
+    expect(
+      () => build(receipt(items: const [bad])),
+      throwsA(
+        isA<ArgumentError>().having(
+          (e) => e.toString(),
+          'message',
+          contains('"Broken item"'),
+        ),
+      ),
+    );
     expect(
       () => build(receipt(changeGiven: double.infinity)),
       throwsArgumentError,
