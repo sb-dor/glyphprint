@@ -9,6 +9,8 @@ export 'src/print_row.dart';
 export 'src/escpos/escpos.dart';
 export 'src/font/bitmap_font.dart';
 export 'src/font/glyph_font.dart';
+export 'src/qr/qr_code.dart' show QrCode;
+export 'src/qr/qr_ecc.dart';
 export 'src/raster/bitmap.dart';
 export 'src/raster/row_renderer.dart';
 export 'src/layout/receipt_layout.dart';
