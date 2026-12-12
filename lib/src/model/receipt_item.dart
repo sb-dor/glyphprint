@@ -8,6 +8,7 @@ class ReceiptItem {
     required this.price,
     required this.qty,
     this.discountPct,
+    this.sku,
   });
 
   /// Item identifier.
@@ -27,6 +28,10 @@ class ReceiptItem {
 
   /// Optional discount in percent.
   final double? discountPct;
+
+  /// Optional article (part) number, printed by `SlipLayout` on its own
+  /// line under the item name; not printed when empty.
+  final String? sku;
 
   /// Price times quantity, before discount.
   double get lineSubtotal => price * qty;
