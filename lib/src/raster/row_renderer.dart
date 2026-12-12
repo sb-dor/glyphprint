@@ -31,11 +31,24 @@ class RowRenderer {
         height += row.spacerDots;
         continue;
       }
+      final img = row.image;
+      if (img != null) {
+        if (img.width == 0 || img.height == 0) continue;
+        final fitted = img.width > paper.dots
+            ? img.scaledToWidth(paper.dots)
+            : img;
+        lines.add(_Line.image(fitted, row.align));
+        height += fitted.height;
+        continue;
+      }
       final font = row.bold ? bold : regular;
       final scale = row.scale < 1 ? 1 : row.scale;
+      final hs = (row.heightScale ?? scale) < 1
+          ? 1
+          : (row.heightScale ?? scale);
       for (final runes in _layout(row.text, scale)) {
-        lines.add(_Line(runes, font, scale, row.align));
-        height += font.cellHeight * scale;
+        lines.add(_Line(runes, font, scale, hs, row.align));
+        height += font.cellHeight * hs;
       }
     }
     final out = Bitmap(paper.dots, height);
@@ -78,21 +91,39 @@ class RowRenderer {
 }
 
 class _Line {
-  _Line(this.runes, this.font, this.scale, this.align) : spacer = 0;
+  _Line(this.runes, this.font, this.scale, this.vScale, this.align)
+    : spacer = 0,
+      picture = null;
   _Line.spacer(this.spacer)
     : runes = const [],
       font = null,
       scale = 1,
-      align = RowAlign.left;
+      vScale = 1,
+      align = RowAlign.left,
+      picture = null;
+  _Line.image(Bitmap this.picture, this.align)
+    : runes = const [],
+      font = null,
+      scale = 1,
+      vScale = 1,
+      spacer = 0;
 
   final List<int> runes;
   final GlyphFont? font;
   final int scale;
+  final int vScale;
   final RowAlign align;
   final int spacer;
+  final Bitmap? picture;
 
   /// Draws at [y]; returns the line height in dots.
   int draw(Bitmap out, int y, int paperDots) {
+    final pic = picture;
+    if (pic != null) {
+      final x = align == RowAlign.center ? (paperDots - pic.width) ~/ 2 : 0;
+      out.blit(pic, x, y);
+      return pic.height;
+    }
     final f = font;
     if (f == null) return spacer;
     final cw = f.cellWidth * scale;
@@ -102,7 +133,7 @@ class _Line {
       _drawCell(out, f, r, x, y);
       x += cw;
     }
-    return f.cellHeight * scale;
+    return f.cellHeight * vScale;
   }
 
   void _drawCell(Bitmap out, GlyphFont f, int rune, int x0, int y0) {
@@ -113,9 +144,9 @@ class _Line {
       if (bits == 0) continue;
       for (var gx = 0; gx < w; gx++) {
         if ((bits >> (w - 1 - gx)) & 1 == 0) continue;
-        for (var dy = 0; dy < scale; dy++) {
+        for (var dy = 0; dy < vScale; dy++) {
           for (var dx = 0; dx < scale; dx++) {
-            out.set(x0 + gx * scale + dx, y0 + gy * scale + dy);
+            out.set(x0 + gx * scale + dx, y0 + gy * vScale + dy);
           }
         }
       }
