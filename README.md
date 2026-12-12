@@ -202,7 +202,7 @@ Enable it only if a model needs it.
 
 ## Fonts and license
 
-The code is MIT licensed (see `LICENSE`; provisional, the author's call). The
+The code is MIT licensed (see `LICENSE`). The
 font data is derived from Terminus and is under the SIL Open Font License 1.1
 (see `THIRD_PARTY_LICENSES.md`). Because of the Reserved Font Name the shipped
 data is called `GlyphprintFont12x24`. The standard Russian letter forms of

@@ -32,9 +32,9 @@ is cancelled. Because the output is raster-only, the mode never changes how
 letters print; the switch exists only for compatibility with such models. The
 safer default is off; enable it if a model needs it. Status: accepted.
 
-**G-G. MIT license.** Provisional; the final choice is the author's. The font
-data stays under SIL OFL 1.1 (see `THIRD_PARTY_LICENSES.md`). Status:
-provisional.
+**G-G. MIT license.** Confirmed by the author on 2026-12-12. The font data
+stays under SIL OFL 1.1 (see `THIRD_PARTY_LICENSES.md`), kept out of `LICENSE`
+so that pub.dev recognises the MIT text. Status: accepted.
 
 **G-H. Band size 128 rows.** The image is sent as several `GS v 0` commands of
 128 rows so a printer with a small receive buffer does not need the whole
