@@ -1,4 +1,5 @@
 import 'receipt_item.dart';
+import 'shop_profile.dart';
 
 /// The data of a receipt to print.
 class Receipt {
@@ -14,6 +15,13 @@ class Receipt {
     this.currentBalance,
     this.cash,
     this.statusLabel,
+    this.slipNumber,
+    this.seller,
+    this.paymentMethod,
+    this.changeGiven,
+    this.owed,
+    this.owedUntil,
+    this.shop,
   });
 
   /// Store name printed in the header.
@@ -61,6 +69,53 @@ class Receipt {
   /// Optional status notice printed at the very bottom of the receipt
   /// (for example when the invoice is not confirmed yet).
   final String? statusLabel;
+
+  /// Slip number printed after the slip title by `SlipLayout`; not printed
+  /// when empty.
+  final String? slipNumber;
+
+  /// Seller name printed by `SlipLayout`; not printed when empty.
+  final String? seller;
+
+  /// How the customer paid (for example `наличными`), printed by
+  /// `SlipLayout`; not printed when empty.
+  final String? paymentMethod;
+
+  /// Change given to the customer, printed by `SlipLayout` when above zero.
+  final double? changeGiven;
+
+  /// Amount the customer still owes, printed by `SlipLayout` when above
+  /// zero.
+  final double? owed;
+
+  /// Date by which [owed] is due, printed by `SlipLayout` with [owed].
+  final DateTime? owedUntil;
+
+  /// The shop's logo, name, notes, contacts and QR link for `SlipLayout`;
+  /// null prints none of them.
+  final ShopProfile? shop;
+
+  /// A copy of this receipt with [shop] as its shop profile and every other
+  /// field unchanged.
+  Receipt copyWithShop(ShopProfile shop) => Receipt(
+    storeName: storeName,
+    items: items,
+    printedAt: printedAt,
+    customerCode: customerCode,
+    customerName: customerName,
+    receiptMessage: receiptMessage,
+    previousBalance: previousBalance,
+    currentBalance: currentBalance,
+    cash: cash,
+    statusLabel: statusLabel,
+    slipNumber: slipNumber,
+    seller: seller,
+    paymentMethod: paymentMethod,
+    changeGiven: changeGiven,
+    owed: owed,
+    owedUntil: owedUntil,
+    shop: shop,
+  );
 
   /// Sum of line subtotals, before discounts.
   double get subtotal => items.fold(0, (s, i) => s + i.lineSubtotal);

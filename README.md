@@ -8,7 +8,7 @@ code pages. Pure Dart, no runtime dependencies, no Flutter.
 
 The images below are the exact bitmaps the package sends to the printer (one
 dot = one pixel), made with `dart run tool/preview.dart --paper 58|80
---lang ru|kk|uz --out file.pbm`.
+--lang ru|kk|uz --out file.pbm`. The sales slip pictures are further down.
 
 | 80 mm, Russian | 58 mm, Russian |
 |---|---|
@@ -54,9 +54,71 @@ Future<void> main() async {
 
 Without a printer: `printer.render(receipt)` returns the bytes and
 `printer.renderBitmap(receipt)` the image. `dart run tool/preview.dart
-[--paper 58|80] [--out file.pbm] [--lang ru|kk|uz]` prints the example
+[--layout standard|slip] [--paper 58|80] [--out file.pbm] [--lang ru|kk|uz]` prints the example
 receipt as text, or writes a PBM image. The runnable version of this example
 (with Kazakh and Uzbek receipts) is `example/glyphprint_example.dart`.
+
+## Sales slip: logo, QR, shop profile
+
+`SlipLayout` prints a "sales slip": the shop's logo, a big shop name, tagline
+and brands, the slip number, date, time and seller, the items with their
+article numbers, totals, payment, two notes, contacts, a QR code and a
+thank-you line. Everything is optional; a field you leave out prints
+nothing, not even its label.
+
+```dart
+final slip = Receipt(
+  storeName: 'DEMO.AUTO', // printed only when `shop` has no name
+  printedAt: DateTime(2026, 12, 11, 14, 30),
+  slipNumber: 'ЧК-20261211-000417',
+  seller: 'Иван Петров',
+  paymentMethod: 'наличными',
+  items: const [
+    ReceiptItem(id: '1', label: 'Масляный фильтр', unit: 'шт',
+        price: 2500, qty: 2, sku: 'OF-1042'),
+  ],
+  shop: ShopProfile(
+    name: 'DEMO.AUTO',
+    logo: logo, // a Bitmap, see below
+    tagline: 'ЗАПЧАСТИ ДЛЯ ГРУЗОВЫХ АВТО',
+    phone: '+000 000 00 00 00',
+    qrLink: 'https://example.com/shop',
+  ),
+);
+final printer = GlyphPrinter(
+  paper: PaperWidth.mm58,
+  layout: const SlipLayout(),
+  labels: const ReceiptLabels(currency: 'сом.'),
+);
+```
+
+| 80 mm, Russian | 58 mm, Russian | 58 mm, Uzbek (Latin) |
+|---|---|---|
+| ![80 mm sales slip in Russian](docs/images/slip-ru-80mm.png) | ![58 mm sales slip in Russian](docs/images/slip-ru-58mm.png) | ![58 mm sales slip in Uzbek](docs/images/slip-uz-58mm.png) |
+
+Made with `dart run tool/preview.dart --layout slip --paper 58|80 --lang
+ru|kk|uz --out file.pbm`; the shop and its logo in the example are made up.
+
+- The logo is a `Bitmap`. glyphprint does not decode PNG or JPEG: your app
+  decodes the file and passes the pixels, for example
+  `Bitmap.fromRgba(w, h, rgba, maxWidth: 384)` (or `Bitmap.fromLuma`), which
+  scales the image down to the paper and reduces it to one bit. An image
+  wider than the paper is scaled down, and an empty or all-white one prints
+  nothing. `example/glyphprint_example.dart` draws a logo in code instead.
+- The QR code is encoded by the package (ISO/IEC 18004, UTF-8 bytes) and
+  printed as an ordinary image, so it works on any printer, not only those
+  with a QR command. `QrCode.encode(text).toBitmap()` gives it as a `Bitmap`
+  if you want one elsewhere. A `qrLink` is skipped (no QR, no caption) when
+  it is empty, not http(s), longer than 256 characters, or contains spaces
+  or non-ASCII characters: percent-encode such links first.
+- The big shop name is the 12x24 font scaled up, so it looks blocky. For a
+  smooth look put the shop name into the logo image.
+- Long text is word-wrapped by the layout, and an amount that does not fit
+  beside its label moves to its own row. A no-break space (U+00A0) keeps two
+  words together, for example `3\u00A0дней`.
+- Any image can also be a row of your own layout: `PrintRow.image`.
+- Slip captions come from `ReceiptLabels` (the `slip...`, `...Label` fields,
+  `contactWith` and `thanks`); the defaults are Russian.
 
 ## Transport
 
@@ -85,7 +147,7 @@ are not compiled here and those packages are not dependencies.
 ## Paper and layouts
 
 `PaperWidth.mm58` is 384 dots / 32 columns, `PaperWidth.mm80` is 576 dots /
-48 columns. `StandardLayout` (default) and `DetailedLayout` are available;
+48 columns. `StandardLayout` (default), `DetailedLayout` and `SlipLayout` are available;
 pass one as `layout:`. `bandRows` (default 128), `feedLines` and `cut` are
 also settable.
 

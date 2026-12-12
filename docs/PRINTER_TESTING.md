@@ -30,6 +30,8 @@ issue or a notes file and fill them in.
 | 6 | Density check: a receipt with large solid areas (the bold total rows) | No fading, no stripes between bands (rows 128, 256, ...) |
 | 7 | Cut and feed | Paper cut after the last line, text not cut off |
 | 8 | 58 mm with large numbers (price of 5 or more digits) | Item and total rows stay on one line (the indent shrinks); note how it looks |
+| 9 | Sales slip (`--layout slip`) with a logo: a solid dark logo and the scaled shop name | Logo density even, no fading or stripes, no gap between the logo and the name; note the printer's density setting |
+| 10 | QR code on the slip, scanned with a phone camera at normal distance, on 58 mm and 80 mm | Scans to the exact link; if it fails, note paper, density and the distance that works |
 
 ## What to record
 
@@ -40,7 +42,7 @@ issue or a notes file and fill them in.
 | Connection (Classic / BLE / TCP / USB) and package used | |
 | Chunk size and pause (if chunked) | |
 | `cancelChineseMode` (on / off) | |
-| Checks 1 to 8: pass / fail and notes | |
+| Checks 1 to 10: pass / fail and notes | |
 | Print time for the 300-item receipt | |
 | Density setting on the printer, if any | |
 | Photo of the result | |

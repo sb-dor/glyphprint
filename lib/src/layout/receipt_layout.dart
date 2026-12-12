@@ -3,6 +3,7 @@ import '../model/receipt_labels.dart';
 import '../paper_width.dart';
 import '../print_row.dart';
 import 'detailed_layout.dart';
+import 'slip_layout.dart';
 import 'standard_layout.dart';
 
 /// Turns a [Receipt] into the [PrintRow]s to print.
@@ -30,10 +31,11 @@ abstract interface class ReceiptLayout {
 ///   pointed at a layout added after this app shipped: printing nothing, or
 ///   throwing, would take the till out of service over a cosmetic setting.
 ///
-/// `'detailed'` gives [DetailedLayout]; `'standard'`, `null` and anything
-/// else give [StandardLayout].
+/// `'detailed'` gives [DetailedLayout], `'slip'` gives [SlipLayout];
+/// `'standard'`, `null` and anything else give [StandardLayout].
 ReceiptLayout layoutFor(String? template) => switch (template) {
   'detailed' => const DetailedLayout(),
+  'slip' => const SlipLayout(),
   // `standard`, null, and anything unrecognised.
   _ => const StandardLayout(),
 };
