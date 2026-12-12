@@ -37,11 +37,14 @@ class ShopProfile {
   final Bitmap? logo;
 
   /// First note after the totals (for example a reminder to check a part
-  /// number); not printed when empty.
+  /// number); not printed when empty. Long notes are word-wrapped; put a
+  /// no-break space (U+00A0) between words that must stay on one line, such
+  /// as `3\u00A0дней`.
   final String? topNote;
 
   /// Second note after [topNote] (for example the exchange policy); not
-  /// printed when empty.
+  /// printed when empty. Wrapped like [topNote]; a no-break space (U+00A0)
+  /// keeps two words together.
   final String? bottomNote;
 
   /// WhatsApp number; not printed when empty.

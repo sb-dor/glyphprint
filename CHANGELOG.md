@@ -6,7 +6,9 @@ Sales slip.
 
 - `SlipLayout`: logo, big shop name, tagline, brands, slip number, date,
   time, seller, items with article numbers, totals, payment, notes,
-  contacts, QR code and a thank-you line.
+  contacts, QR code and a thank-you line. Long text is word-wrapped by the
+  layout (never cut mid-word), and the shop name falls back to
+  `Receipt.storeName` when the shop profile has no name.
 - `ShopProfile` and new optional `Receipt`, `ReceiptItem` and `ReceiptLabels`
   fields; existing receipts and goldens are unchanged.
 - Image rows: `PrintRow.image`, `Bitmap.fromRgba`, `Bitmap.fromLuma`,

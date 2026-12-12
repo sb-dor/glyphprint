@@ -73,9 +73,21 @@ by default). Status: accepted.
 encoded in pure Dart (byte mode, versions 1-40, ISO/IEC 18004) and printed as
 an image, so it needs no printer QR command and works on every printer and on
 the web. Matching its own tables proves little, so the encoder is checked
-against an independent reader: macOS `CIDetector` (via `swift`) decoded the
-QR of all three slip previews back to the exact link. Status:
-accepted.
+against an independent reader, macOS `CIDetector` (via `swift`):
+
+- 331 of 331 codes decoded, each checked for the exact text, the exact
+  byte-mode payload, the version and the level. This includes a sweep of
+  every version 1-40 at every level, filled to capacity, and all 8 masks at
+  several versions.
+- 56 of 56 symbols are module-for-module identical to those made by Apple's
+  own encoder (`CIQRCodeGenerator`) for the same text, level and mask.
+- The QR of every slip preview decodes back to the exact link.
+
+The slip prints the code with a 2-module quiet zone, where ISO/IEC 18004
+asks for 4, so that a long link still fits 58 mm paper at a readable module
+size. To win back some margin, `SlipLayout` puts an 8-dot blank spacer above
+and below the QR row. The blank paper at both sides of the code adds more.
+Status: accepted.
 
 **G-N. A separate `slip` layout.** The sales slip is its own `SlipLayout`, not
 a mode of `StandardLayout`, so existing output and goldens stay byte-for-byte
@@ -90,5 +102,5 @@ and the shop name can be as large as fits the paper. Status: accepted.
 **Provenance of the slip layout.** The slip layout is written from a
 photographed receipt and from public standards (ISO/IEC 18004 for QR). No
 other printing library's source was read to copy its structure or names;
-all names here are this project's own. The example shop, its contacts and its
+all names introduced for the slip are this project's own. The example shop, its contacts and its
 logo are made up.
