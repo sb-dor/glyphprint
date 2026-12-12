@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+Sales slip.
+
+- `SlipLayout`: logo, big shop name, tagline, brands, slip number, date,
+  time, seller, items with article numbers, totals, payment, notes,
+  contacts, QR code and a thank-you line.
+- `ShopProfile` and new optional `Receipt`, `ReceiptItem` and `ReceiptLabels`
+  fields; existing receipts and goldens are unchanged.
+- Image rows: `PrintRow.image`, `Bitmap.fromRgba`, `Bitmap.fromLuma`,
+  `Bitmap.scaledToWidth`; the package takes decoded pixels and never decodes
+  PNG or JPEG itself.
+- `QrCode` and `QrEcc`: a pure-Dart QR encoder (ISO/IEC 18004, byte mode,
+  versions 1-40) producing a `Bitmap`.
+- Text rows can scale their height independently (`heightScale`).
+- `tool/preview.dart` takes `--layout standard|slip` and rejects unknown
+  option values; the example has a sales slip (`buildSlipExampleBytes`).
+
 ## 0.1.0
 
 First version.

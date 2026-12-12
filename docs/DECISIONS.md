@@ -62,3 +62,33 @@ Status: known limit (reduced).
 
 **G-K. Dart `^3.10.0`.** Matches the toolchain the package is developed with
 and allows records and switch expressions. Status: accepted.
+
+**G-L. Images are decoded pixels, not files.** The package never decodes PNG
+or JPEG (that needs a decoder per platform and would add a dependency). The
+app passes decoded RGBA or gray pixels to `Bitmap.fromRgba` / `fromLuma`,
+which area-average down to the paper width and reduce to one bit (dithered
+by default). Status: accepted.
+
+**G-M. Own QR encoder, verified with an independent decoder.** The QR code is
+encoded in pure Dart (byte mode, versions 1-40, ISO/IEC 18004) and printed as
+an image, so it needs no printer QR command and works on every printer and on
+the web. Matching its own tables proves little, so the encoder is checked
+against an independent reader: macOS `CIDetector` (via `swift`) decoded the
+QR of all three slip previews back to the exact link. Status:
+accepted.
+
+**G-N. A separate `slip` layout.** The sales slip is its own `SlipLayout`, not
+a mode of `StandardLayout`, so existing output and goldens stay byte-for-byte
+unchanged. All new `Receipt`, `ReceiptItem` and `ReceiptLabels` fields are
+optional with defaults. Status: accepted.
+
+**G-O. `scale` plus `heightScale`.** A text row keeps its width scale in
+`scale` and gets an optional independent `heightScale` (default: same as
+`scale`), so the total line can be double height without doubling its width
+and the shop name can be as large as fits the paper. Status: accepted.
+
+**Provenance of the slip layout.** The slip layout is written from a
+photographed receipt and from public standards (ISO/IEC 18004 for QR). No
+other printing library's source was read to copy its structure or names;
+all names here are this project's own. The example shop, its contacts and its
+logo are made up.
