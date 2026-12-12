@@ -10,7 +10,7 @@
 
 **Tech Stack:** Dart only, no runtime dependencies. Dev: `test`, `lints`.
 
-**Spec:** `docs/superpowers/specs/2026-12-11-glyphprint-design.md` (goals unchanged).
+**Spec:** `doc/superpowers/specs/2026-12-11-glyphprint-design.md` (goals unchanged).
 
 ## The target (what the photo shows, top to bottom)
 
@@ -121,7 +121,7 @@ Empty optional parts are simply not printed (no empty labels, never two separato
 
 ### Task 4: Example, preview, README, decisions
 
-**Files:** modify `example/glyphprint_example.dart`, `tool/preview.dart`, `README.md`, `CHANGELOG.md`, `docs/DECISIONS.md`, `docs/PRINTER_TESTING.md`, `test/example_test.dart`, `test/preview_tool_test.dart`; create `docs/images/slip-ru-80mm.png`, `slip-ru-58mm.png`, `slip-uz-58mm.png`.
+**Files:** modify `example/glyphprint_example.dart`, `tool/preview.dart`, `README.md`, `CHANGELOG.md`, `doc/DECISIONS.md`, `doc/PRINTER_TESTING.md`, `test/example_test.dart`, `test/preview_tool_test.dart`; create `doc/images/slip-ru-80mm.png`, `slip-ru-58mm.png`, `slip-uz-58mm.png`.
 
 - [ ] **Step 1: Failing tests:** `buildSlipExampleBytes()` is non-empty and starts with `1B 40`; the example receipt renders through `GlyphPrinter(layout: const SlipLayout())` on both papers; `tool/preview.dart` gets an extracted `parsePreviewArgs` accepting `--layout standard|slip` (default standard), `--paper 58|80`, `--lang ru|kk|uz`, and rejecting unknown values with a usage error (test valid and invalid values).
 - [ ] **Step 2: Run** (FAIL). **Step 3: Implement.** Example: a fictional shop (not a real business), a logo drawn in code with `Bitmap.set`, a `https://example.com/shop` QR, currency `сом.`, plus an Uzbek-Latin label set defined in the example and marked illustrative; a commented snippet showing how an app turns decoded RGBA pixels into a logo with `Bitmap.fromRgba(..., maxWidth: 384)` (decoding itself is the app's job). README: section "Sales slip: logo, QR, shop profile" with usage, the three images, notes (QR drawn by the package, works on any printer; images are decoded pixels; the big title is the 12x24 font scaled so it looks blocky — put the shop name into the logo for a smooth look). CHANGELOG; DECISIONS G-L..G-O (decoded-pixel images, own QR encoder verified independently, separate `slip` layout, `scale` plus `heightScale`), and a note on the provenance rule; PRINTER_TESTING rows for logo density and phone QR scan. Generate the three PNGs with `tool/preview.dart --layout slip` (PBM → PNG with a scratch PIL script outside the repo, 20 px white margin like existing images), look at each, and decode the 80 mm image's QR with the independent decoder.

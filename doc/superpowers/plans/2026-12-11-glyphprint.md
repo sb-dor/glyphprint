@@ -8,7 +8,7 @@
 
 **Tech Stack:** Dart only, no runtime dependencies. Dev: `test`, `lints`. Font data: Terminus 12x24 (SIL OFL 1.1) subset, generated into Dart.
 
-**Spec:** `docs/superpowers/specs/2026-12-11-glyphprint-design.md`
+**Spec:** `doc/superpowers/specs/2026-12-11-glyphprint-design.md`
 
 ## Global Constraints
 
@@ -281,7 +281,7 @@ Port rules (read both layout files from the reference repo and port the text str
 ### Task 9: Preview tool, example, README, decisions
 
 **Files:**
-- Create: `tool/preview.dart`, `example/glyphprint_example.dart`, `example/adapters.md`, `docs/DECISIONS.md`, `docs/PRINTER_TESTING.md`
+- Create: `tool/preview.dart`, `example/glyphprint_example.dart`, `example/adapters.md`, `doc/DECISIONS.md`, `doc/PRINTER_TESTING.md`
 - Modify: `README.md`, `CHANGELOG.md`, `pubspec.yaml` (version `0.1.0`)
 - Test: `test/example_test.dart`
 
@@ -296,8 +296,8 @@ Port rules (read both layout files from the reference repo and port the text str
   - `example/adapters.md`: how to wrap three kinds of sender in `PrinterTransport` (a plain `Socket`, `flutter_blue_plus` for BLE with `sendInChunks`, `print_bluetooth_thermal` or similar for Classic): short snippets, each saying which part must wait for the real write. Mark these packages as examples, not dependencies.
   - `tool/preview.dart`: `dart run tool/preview.dart [--paper 58|80] [--out file.pbm]` renders the example receipt and prints the debug string, or writes a `P4` PBM file viewable in any image tool.
   - `README.md`: what it is, why code pages fail (the CIS letters), 20-line quick start, the transport port and contract, paper widths, labels for other languages, custom fonts through `GlyphFont`, limits (no complex scripts, fixed font sizes), `cancelChineseMode`, license of the font.
-  - `docs/DECISIONS.md`: numbered decisions G-A.. with date and status: pure Dart over Rust; bitmap font over vector; raster only; no transport code; `ReceiptLabels` with only a Russian preset; `cancelChineseMode` default false; `FS .` rationale; MIT license (provisional); band size 128.
-  - `docs/PRINTER_TESTING.md`: a checklist for real printers: 58 and 80 mm, Classic and BLE, one Russian line, one Kazakh/Uzbek line with the special letters, 300-item receipt, density check, what to record (model, connection, result).
+  - `doc/DECISIONS.md`: numbered decisions G-A.. with date and status: pure Dart over Rust; bitmap font over vector; raster only; no transport code; `ReceiptLabels` with only a Russian preset; `cancelChineseMode` default false; `FS .` rationale; MIT license (provisional); band size 128.
+  - `doc/PRINTER_TESTING.md`: a checklist for real printers: 58 and 80 mm, Classic and BLE, one Russian line, one Kazakh/Uzbek line with the special letters, 300-item receipt, density check, what to record (model, connection, result).
 - [ ] **Step 4: Run** `dart analyze --fatal-infos && dart test && dart test -p chrome` and `dart run tool/preview.dart`. Expected: PASS and a readable preview.
 - [ ] **Step 5: Commit** `docs: README, examples, decisions and printer test checklist`.
 
@@ -305,7 +305,7 @@ Port rules (read both layout files from the reference repo and port the text str
 
 ## Self-Review
 
-- **Spec coverage:** pure Dart, zero deps, web-safe (Tasks 1, 7); languages and font (Task 4); raster printing and bands (Tasks 3, 5, 8); transport-agnostic port with the `send` contract, chunk helper, optional TCP and no discovery (Task 7); ported models and both layouts with their traps (Tasks 2, 6); glyph source interface for custom fonts (Task 4 `GlyphFont`, Task 8 constructor); example adapters in docs, not dependencies (Task 9); open items: font coverage (Task 4), language list (Global Constraints, needs the author's confirmation), real-printer tests (`docs/PRINTER_TESTING.md`, needs hardware).
+- **Spec coverage:** pure Dart, zero deps, web-safe (Tasks 1, 7); languages and font (Task 4); raster printing and bands (Tasks 3, 5, 8); transport-agnostic port with the `send` contract, chunk helper, optional TCP and no discovery (Task 7); ported models and both layouts with their traps (Tasks 2, 6); glyph source interface for custom fonts (Task 4 `GlyphFont`, Task 8 constructor); example adapters in docs, not dependencies (Task 9); open items: font coverage (Task 4), language list (Global Constraints, needs the author's confirmation), real-printer tests (`doc/PRINTER_TESTING.md`, needs hardware).
 - **Spec decision recorded here:** raster-only in version 1; the text-mode fast path is dropped as YAGNI.
 - **Types:** `PrintRow`, `PaperWidth.dots/cols`, `Bitmap`, `GlyphFont`, `ReceiptLayout.build(receipt, paper, labels)` and `PrinterTransport` are used with the same names and signatures in every task that consumes them.
 - **Proportion:** nine tasks, tests carry the exact values, code is limited to signatures.

@@ -54,4 +54,4 @@ Known limits:
 - Custom fonts must use 12-dot-wide cells; other cell widths are not
   supported by the layouts yet.
 - No complex scripts (Arabic-script, Devanagari), Armenian or Georgian.
-- Not yet tested on real printers (see `docs/PRINTER_TESTING.md`).
+- Not yet tested on real printers (see `doc/PRINTER_TESTING.md`).

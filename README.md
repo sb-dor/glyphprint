@@ -12,13 +12,13 @@ dot = one pixel), made with `dart run tool/preview.dart --paper 58|80
 
 | 80 mm, Russian | 58 mm, Russian |
 |---|---|
-| ![80 mm receipt in Russian](docs/images/receipt-ru-80mm.png) | ![58 mm receipt in Russian](docs/images/receipt-ru-58mm.png) |
+| ![80 mm receipt in Russian](doc/images/receipt-ru-80mm.png) | ![58 mm receipt in Russian](doc/images/receipt-ru-58mm.png) |
 
 | 80 mm, Kazakh | 58 mm, Uzbek (Latin) |
 |---|---|
-| ![80 mm receipt in Kazakh](docs/images/receipt-kk-80mm.png) | ![58 mm receipt in Uzbek](docs/images/receipt-uz-58mm.png) |
+| ![80 mm receipt in Kazakh](doc/images/receipt-kk-80mm.png) | ![58 mm receipt in Uzbek](doc/images/receipt-uz-58mm.png) |
 
-Also in `docs/images/`: `receipt-kk-58mm.png`, `receipt-uz-80mm.png`.
+Also in `doc/images/`: `receipt-kk-58mm.png`, `receipt-uz-80mm.png`.
 
 ## Why
 
@@ -94,7 +94,7 @@ final printer = GlyphPrinter(
 
 | 80 mm, Russian | 58 mm, Russian | 58 mm, Uzbek (Latin) |
 |---|---|---|
-| ![80 mm sales slip in Russian](docs/images/slip-ru-80mm.png) | ![58 mm sales slip in Russian](docs/images/slip-ru-58mm.png) | ![58 mm sales slip in Uzbek](docs/images/slip-uz-58mm.png) |
+| ![80 mm sales slip in Russian](doc/images/slip-ru-80mm.png) | ![58 mm sales slip in Russian](doc/images/slip-ru-58mm.png) | ![58 mm sales slip in Uzbek](doc/images/slip-uz-58mm.png) |
 
 Made with `dart run tool/preview.dart --layout slip --paper 58|80 --lang
 ru|kk|uz --out file.pbm`; the shop and its logo in the example are made up.
@@ -185,7 +185,7 @@ cell width is not supported yet.
 - `DetailedLayout` prints `Сумма` and `СДАЧА:` where the original package
   printed `Сумм` and `СДАЧА`, and ignores the customer, message and status
   fields.
-- Not yet tested on real printers; see `docs/PRINTER_TESTING.md`.
+- Not yet tested on real printers; see `doc/PRINTER_TESTING.md`.
 
 ## `cancelChineseMode`
 
@@ -207,4 +207,4 @@ data is called `GlyphprintFont12x24`. The standard Russian letter forms of
 and `ij1` (Terminus draws the Bulgarian forms by default). The glyphs
 `₸ ₼ ₽ ₴`, which Terminus lacks, are drawn by hand.
 
-Design decisions: `docs/DECISIONS.md`.
+Design decisions: `doc/DECISIONS.md`.
