@@ -48,19 +48,28 @@ import 'slip_helpers.dart';
 /// ------------------------------
 /// ```
 ///
-/// The shop details come from [Receipt.shop]; [Receipt.storeName] is not
-/// printed. Text values are trimmed and control characters become spaces;
+/// The shop details come from [Receipt.shop]; when it has no name,
+/// [Receipt.storeName] is printed as the shop name. Text values are trimmed and control characters become spaces;
 /// a value that is null, blank or only dashes is not printed, nor is its
-/// label. A separator is never printed twice in a row, and a slip without a
-/// shop profile starts with the title. Long text wraps; nothing is clipped.
+/// label. A separator is never printed twice in a row, and a slip with no
+/// logo, shop name, tagline or brands starts with the title.
+///
+/// Every text row fits one printed line (`cols ~/ scale` runes): long text
+/// is word-wrapped by the layout itself, never cut mid-word by the
+/// renderer, and an amount that does not fit next to its label moves to
+/// its own row, right-aligned. A word longer than a line is split.
 ///
 /// Each item's quantity row shows the amount before discount (quantity
 /// times price), and a discount line follows when one applies, so the item
-/// amounts add up to the subtotal row. The customer line prints
+/// amounts add up to the subtotal row. A negative [ReceiptItem.discountPct]
+/// is a markup: it is part of the line amount and the total and prints no
+/// discount row. Returns (negative quantities) print their amounts with a
+/// single minus sign. The customer line prints
 /// [Receipt.customerName], or [Receipt.customerCode] when there is no name.
 ///
 /// The QR code is printed only for a valid http/https link of at most 256
-/// printable ASCII characters; anything else is skipped silently.
+/// printable ASCII characters; anything else is skipped silently. It has a
+/// 2-module quiet zone plus an 8-dot blank spacer above and below.
 class SlipLayout implements ReceiptLayout {
   /// Creates the sales slip layout.
   const SlipLayout();
@@ -77,7 +86,7 @@ class SlipLayout implements ReceiptLayout {
 
     final out = _Rows(paper.cols);
     final shop = receipt.shop ?? const ShopProfile();
-    final shopName = cleanText(shop.name);
+    final shopName = cleanText(shop.name) ?? cleanText(receipt.storeName);
 
     _writeProfile(out, shop, shopName);
     out.separator();
@@ -107,15 +116,17 @@ class SlipLayout implements ReceiptLayout {
     }
     if (name != null) {
       final scale = (out.cols ~/ name.runes.length).clamp(1, 3);
-      out.add(
-        PrintRow(
-          name,
-          bold: true,
-          scale: scale,
-          heightScale: scale < 2 ? 2 : scale,
-          align: RowAlign.center,
-        ),
-      );
+      for (final line in wordWrap(name, out.cols ~/ scale)) {
+        out.add(
+          PrintRow(
+            line,
+            bold: true,
+            scale: scale,
+            heightScale: scale < 2 ? 2 : scale,
+            align: RowAlign.center,
+          ),
+        );
+      }
     }
     out
       ..wrapped(cleanText(shop.tagline), bold: true, align: RowAlign.center)
@@ -127,8 +138,8 @@ class SlipLayout implements ReceiptLayout {
     out
       ..centeredBold(cleanText(labels.slipTitle))
       ..labelled(labels.slipNumberLabel, cleanText(receipt.slipNumber))
-      ..add(PrintRow('${labels.date} ${formatDay(at)}'))
-      ..add(PrintRow('${labels.timeLabel} ${formatTime(at)}'))
+      ..labelled(labels.date, formatDay(at))
+      ..labelled(labels.timeLabel, formatTime(at))
       ..labelled(labels.sellerLabel, cleanText(receipt.seller))
       ..labelled(
         labels.customerLabel,
@@ -143,68 +154,67 @@ class SlipLayout implements ReceiptLayout {
     final qty = unit == null
         ? '${formatQty(item.qty)} x ${formatMoney(item.price)}'
         : '${formatQty(item.qty)} $unit x ${formatMoney(item.price)}';
-    final label = cleanText(item.label);
-    out.add(PrintRow(label == null ? '$idx.' : '$idx. $label'));
+    for (final line in wrapHanging(
+      '$idx. ',
+      cleanText(item.label) ?? '',
+      out.cols,
+    )) {
+      out.add(PrintRow(line));
+    }
     final sku = cleanText(item.sku);
-    if (sku != null) out.add(PrintRow('$indent${labels.skuLabel} $sku'));
-    out.add(
-      PrintRow(indent + justify(qty, _money(item.lineSubtotal, labels), width)),
-    );
+    if (sku != null) {
+      for (final line in wordWrap('${labels.skuLabel} $sku', width)) {
+        out.add(PrintRow('$indent$line'));
+      }
+    }
+    for (final line in justifyRows(
+      qty,
+      _money(item.lineSubtotal, labels),
+      width,
+    )) {
+      out.add(PrintRow('$indent$line'));
+    }
     if (item.hasDiscount) {
-      out.add(
-        PrintRow(
-          indent +
-              justify(
-                '${labels.discountLabel} ${formatQty(item.discountPct!)}%',
-                '-${_money(item.lineDiscount, labels)}',
-                width,
-              ),
-        ),
+      final rows = justifyRows(
+        '${labels.discountLabel} ${formatQty(item.discountPct!)}%',
+        _money(-item.lineDiscount, labels),
+        width,
       );
+      for (final line in rows) {
+        out.add(PrintRow('$indent$line'));
+      }
     }
   }
 
   void _writeTotals(_Rows out, Receipt receipt, ReceiptLabels labels) {
-    final cols = out.cols;
-    out.add(
-      PrintRow(
-        justify(labels.slipSubtotal, _money(receipt.subtotal, labels), cols),
-      ),
-    );
-    if (receipt.hasDiscount) {
-      out.add(
-        PrintRow(
-          justify(
-            labels.discountLabel,
-            '-${_money(receipt.totalDiscount, labels)}',
-            cols,
-          ),
-        ),
-      );
+    out.amount(labels.slipSubtotal, _money(receipt.subtotal, labels));
+    // Only real discounts: a negative discountPct is a markup, already in
+    // the line amount and the total, and prints no discount row.
+    var discount = 0.0;
+    for (final item in receipt.items) {
+      if (item.hasDiscount) discount += item.lineDiscount;
+    }
+    if (discount != 0) {
+      out.amount(labels.discountLabel, _money(-discount, labels));
     }
     out
-      ..add(
-        PrintRow(
-          justify(labels.slipTotal, _money(receipt.total, labels), cols),
-          bold: true,
-          heightScale: 2,
-        ),
+      ..amount(
+        labels.slipTotal,
+        _money(receipt.total, labels),
+        bold: true,
+        heightScale: 2,
       )
       ..labelled(labels.paymentLabel, cleanText(receipt.paymentMethod));
 
     final change = receipt.changeGiven;
     if (change != null && change > 0) {
-      out.add(
-        PrintRow(justify(labels.changeLabel, _money(change, labels), cols)),
-      );
+      out.amount(labels.changeLabel, _money(change, labels));
     }
     final owed = receipt.owed;
     if (owed != null && owed > 0) {
-      out.add(PrintRow(justify(labels.owedLabel, _money(owed, labels), cols)));
+      out.amount(labels.owedLabel, _money(owed, labels));
       final until = receipt.owedUntil;
-      if (until != null) {
-        out.add(PrintRow('${labels.owedUntilLabel} ${formatDay(until)}'));
-      }
+      if (until != null) out.labelled(labels.owedUntilLabel, formatDay(until));
     }
   }
 
@@ -216,10 +226,10 @@ class SlipLayout implements ReceiptLayout {
     ReceiptLabels labels,
   ) {
     out
-      ..labelledWrapped(labels.whatsappLabel, cleanText(shop.whatsapp))
-      ..labelledWrapped(labels.phoneLabel, cleanText(shop.phone))
-      ..labelledWrapped(labels.instagramLabel, cleanText(shop.instagram))
-      ..labelledWrapped(labels.addressLabel, cleanText(shop.address));
+      ..labelled(labels.whatsappLabel, cleanText(shop.whatsapp))
+      ..labelled(labels.phoneLabel, cleanText(shop.phone))
+      ..labelled(labels.instagramLabel, cleanText(shop.instagram))
+      ..labelled(labels.addressLabel, cleanText(shop.address));
 
     final link = cleanText(shop.qrLink);
     if (link == null || !isValidQrLink(link)) return;
@@ -227,19 +237,24 @@ class SlipLayout implements ReceiptLayout {
     const quietZone = 2;
     for (var moduleSize = 6; moduleSize >= 2; moduleSize--) {
       if ((qr.size + 2 * quietZone) * moduleSize > paper.dots) continue;
-      out.add(
-        PrintRow.image(
-          qr.toBitmap(moduleSize: moduleSize, quietZone: quietZone),
-        ),
-      );
+      // The 2-module quiet zone is half of what ISO/IEC 18004 asks for; the
+      // spacers above and below give the code back some blank margin.
+      out
+        ..add(const PrintRow.spacer(_qrMarginDots))
+        ..add(
+          PrintRow.image(
+            qr.toBitmap(moduleSize: moduleSize, quietZone: quietZone),
+          ),
+        )
+        ..add(const PrintRow.spacer(_qrMarginDots));
       if (name != null) {
-        out.add(
-          PrintRow('${labels.contactWith} $name', align: RowAlign.center),
-        );
+        out.wrapped('${labels.contactWith} $name', align: RowAlign.center);
       }
       return;
     }
   }
+
+  static const _qrMarginDots = 8;
 
   String _money(double v, ReceiptLabels labels) =>
       '${formatMoney(v)} ${labels.currency}';
@@ -268,22 +283,26 @@ class _Rows {
     rows.add(PrintRow(_separator));
   }
 
-  /// [text] bold and centered (the renderer wraps it); nothing when null.
-  void centeredBold(String? text) {
-    if (text != null) {
-      rows.add(PrintRow(text, bold: true, align: RowAlign.center));
-    }
-  }
-
-  /// `label value` as one row (the renderer wraps it); nothing when [value]
-  /// is null.
-  void labelled(String label, String? value) {
-    if (value != null) rows.add(PrintRow('$label $value'));
-  }
+  /// [text] bold, centered and word-wrapped; nothing when null.
+  void centeredBold(String? text) =>
+      wrapped(text, bold: true, align: RowAlign.center);
 
   /// `label value` word-wrapped to [cols]; nothing when [value] is null.
-  void labelledWrapped(String label, String? value) {
+  void labelled(String label, String? value) {
     if (value != null) wrapped('$label $value');
+  }
+
+  /// [label] and [value] justified to [cols], split over two rows (value
+  /// right-aligned) when they do not fit; every row gets the same style.
+  void amount(
+    String label,
+    String value, {
+    bool bold = false,
+    int? heightScale,
+  }) {
+    for (final line in justifyRows(label, value, cols)) {
+      rows.add(PrintRow(line, bold: bold, heightScale: heightScale));
+    }
   }
 
   /// [text] word-wrapped to [cols], one row per line; nothing when null.

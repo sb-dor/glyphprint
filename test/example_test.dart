@@ -2,6 +2,7 @@ import 'package:glyphprint/glyphprint.dart';
 import 'package:test/test.dart';
 
 import '../example/glyphprint_example.dart';
+import 'support/row_fit.dart';
 
 void main() {
   test('example receipt renders to ESC/POS bytes starting with init', () {
@@ -34,6 +35,19 @@ void main() {
         final bitmap = printer.renderBitmap(exampleSlipReceipt(language: lang));
         expect(bitmap.width, paper.dots, reason: '$paper $lang');
         expect(bitmap.height, greaterThan(300), reason: '$paper $lang');
+      }
+    }
+  });
+
+  test('every example slip row fits its paper line', () {
+    for (final paper in PaperWidth.values) {
+      for (final lang in ['ru', 'kk', 'uz']) {
+        final rows = const SlipLayout().build(
+          exampleSlipReceipt(language: lang),
+          paper,
+          slipLabels(lang),
+        );
+        expectRowsFit(rows, paper, reason: '${paper.name} $lang');
       }
     }
   });

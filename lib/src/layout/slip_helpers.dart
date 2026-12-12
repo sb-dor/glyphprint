@@ -49,11 +49,31 @@ List<String> wordWrap(String text, int width) {
   return lines;
 }
 
-/// [left] and [right] with spaces between them to fill [width] runes; when
-/// they do not fit, one space between them and the renderer wraps the row.
-String justify(String left, String right, int width) {
+/// [left] and [right] as rows of at most [width] runes: one justified row
+/// when they fit with at least one space between them; otherwise [left]
+/// word-wrapped, then [right] right-aligned on its own row (word-wrapped and
+/// each line right-aligned when it is longer than [width]).
+List<String> justifyRows(String left, String right, int width) {
   final gap = width - left.runes.length - right.runes.length;
-  return gap < 1 ? '$left $right' : '$left${' ' * gap}$right';
+  if (gap >= 1) return ['$left${' ' * gap}$right'];
+  return [
+    ...wordWrap(left, width),
+    for (final line in wordWrap(right, width))
+      '${' ' * (width - line.runes.length)}$line',
+  ];
+}
+
+/// [text] word-wrapped to [width] runes with [prefix] before the first line
+/// and as many spaces as [prefix] has runes before every other line.
+List<String> wrapHanging(String prefix, String text, int width) {
+  final indent = prefix.runes.length;
+  final inner = width - indent < 1 ? 1 : width - indent;
+  final lines = wordWrap(text, inner);
+  if (lines.isEmpty) return [prefix.trimRight()];
+  return [
+    for (var i = 0; i < lines.length; i++)
+      '${i == 0 ? prefix : ' ' * indent}${lines[i]}',
+  ];
 }
 
 /// [v] as a quantity: no trailing zeros, decimal comma (`1,5`).
