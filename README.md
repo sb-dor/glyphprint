@@ -144,9 +144,17 @@ abstract interface class PrinterTransport {
 Contract: `send` must not complete until the bytes have left the device,
 because `GlyphPrinter.print` disconnects right after it. Raster receipts are
 large (about 43 KB for 600 rows at 80 mm), so on BLE and other small-buffer
-links use `sendInChunks` (chunk size, optional pause). Illustrative adapters
-for a `Socket`, BLE and Classic Bluetooth are in `example/adapters.md`; they
-are not compiled here and those packages are not dependencies.
+links use `sendInChunks` (chunk size, optional pause). The contract and a
+`Socket` example are in `example/adapters.md`.
+
+### Adapters for popular plugins
+
+[`adapters/`](adapters/) is a separate Flutter package with transports for
+`flutter_blue_plus` (BLE) and `print_bluetooth_thermal` (Classic on Android),
+compiled and analyzed in CI, with unit tests for the logic that does not need
+hardware. They are examples to copy or adapt, not dependencies of glyphprint,
+and they are not included in the published package. They have not been run
+against a real printer.
 
 ## Paper and layouts
 

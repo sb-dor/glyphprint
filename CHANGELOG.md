@@ -23,6 +23,10 @@ Sales slip.
 - `tool/preview.dart` takes `--layout standard|slip` and rejects unknown
   option values; the example has a sales slip (`buildSlipExampleBytes`).
 
+- `adapters/`: a separate, unpublished Flutter package with compile-checked
+  `PrinterTransport` examples for `flutter_blue_plus` and
+  `print_bluetooth_thermal`; `example/adapters.md` now points to it.
+
 ## 0.1.0
 
 First version.
