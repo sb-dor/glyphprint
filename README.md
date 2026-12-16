@@ -112,8 +112,9 @@ ru|kk|uz --out file.pbm`; the shop and its logo in the example are made up.
   printed as an ordinary image, so it works on any printer, not only those
   with a QR command. `QrCode.encode(text).toBitmap()` gives it as a `Bitmap`
   if you want one elsewhere. A `qrLink` is skipped (no QR, no caption) when
-  it is empty, not http(s), longer than 256 characters, or contains spaces
-  or non-ASCII characters: percent-encode such links first.
+  it is empty, not http(s), has no host (`https://` alone), longer than 256
+  characters, or contains spaces or non-ASCII characters: percent-encode
+  such links first.
 - The big shop name is the 12x24 font scaled up, so it looks blocky. For a
   smooth look put the shop name into the logo image.
 - Long text is word-wrapped by the layout, and an amount that does not fit
