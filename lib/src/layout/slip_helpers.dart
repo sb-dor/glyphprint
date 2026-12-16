@@ -26,6 +26,10 @@ bool _isControl(int r) => r < 0x20 || (r >= 0x7F && r <= 0x9F);
 /// Splits [text] into lines of at most [width] runes, breaking at spaces.
 /// A word longer than [width] is split into [width]-rune pieces (never
 /// clipped). Runs of spaces collapse to one.
+///
+/// Anti-widow rule: when the last line is a single word and the line before
+/// it has at least 3 words, the previous line's last word moves down to the
+/// last line, but only when the two words still fit [width].
 List<String> wordWrap(String text, int width) {
   final lines = <String>[];
   var line = <int>[];
@@ -46,7 +50,23 @@ List<String> wordWrap(String text, int width) {
     line = runes;
   }
   if (line.isNotEmpty) lines.add(String.fromCharCodes(line));
+  _avoidWidow(lines, width);
   return lines;
+}
+
+/// Moves the last word of the second-to-last line down to a one-word last
+/// line, when that line has at least 3 words and the result fits [width].
+void _avoidWidow(List<String> lines, int width) {
+  if (lines.length < 2) return;
+  final last = lines.last;
+  if (last.contains(' ')) return;
+  final previous = lines[lines.length - 2];
+  final words = previous.split(' ');
+  if (words.length < 3) return;
+  final moved = words.last;
+  if (moved.runes.length + 1 + last.runes.length > width) return;
+  lines[lines.length - 2] = words.sublist(0, words.length - 1).join(' ');
+  lines[lines.length - 1] = '$moved $last';
 }
 
 /// [left] and [right] as rows of at most [width] runes: one justified row
