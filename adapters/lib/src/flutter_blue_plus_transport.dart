@@ -43,9 +43,19 @@ import 'ble_selection.dart';
 ///   is checked on [connect] and reported as
 ///   [PrinterTransportFailure.adapterOff] or
 ///   [PrinterTransportFailure.permissionDenied].
-/// - `flutter_blue_plus` is released under its own license: free for personal
-///   and nonprofit use, a paid license for commercial use. You choose and
-///   declare the [license] here; this package does not choose it for you.
+/// - **iOS needs a scan first.** The remote id on iOS is a per-installation
+///   UUID, and CoreBluetooth only reconnects to peripherals this app has
+///   already discovered, so scan (`FlutterBluePlus.startScan`) before calling
+///   [connect]. Saved ids can stop resolving after a reinstall.
+/// - **Licence.** `flutter_blue_plus` 2.3.17 is not BSD: it is free for
+///   personal use, nonprofits and education, and requires a paid commercial
+///   licence for any for-profit use, including by individuals and including
+///   development and testing by a for-profit organisation (its LICENSE,
+///   section 3). The software may also send limited licence telemetry at build
+///   time (package name, app name and version, plugin version, date; LICENSE
+///   section 1.4). You pass the licence you hold as [license]:
+///   `License.nonprofit` or `License.commercial` (`License.free` is
+///   deprecated). This package does not choose it for you.
 class FlutterBluePlusTransport implements PrinterTransport {
   /// Creates a transport for the BLE device with [remoteId].
   FlutterBluePlusTransport({
@@ -169,11 +179,12 @@ class FlutterBluePlusTransport implements PrinterTransport {
         for (final c in service.characteristics) {
           final p = c.properties;
           byInfoKey[BleCharacteristicInfo(
-            serviceUuid: service.serviceUuid.str128,
-            characteristicUuid: c.characteristicUuid.str128,
-            canWrite: p.write,
-            canWriteWithoutResponse: p.writeWithoutResponse,
-          )] = c;
+                serviceUuid: service.serviceUuid.str128,
+                characteristicUuid: c.characteristicUuid.str128,
+                canWrite: p.write,
+                canWriteWithoutResponse: p.writeWithoutResponse,
+              )] =
+              c;
         }
       }
       final chosen = selectWriteCharacteristic(

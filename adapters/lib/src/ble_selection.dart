@@ -35,8 +35,8 @@ String normalizeUuid(String uuid) {
 class BleUuidPair {
   /// Creates a pair. UUIDs are normalised with [normalizeUuid].
   BleUuidPair(String service, String characteristic)
-      : service = normalizeUuid(service),
-        characteristic = normalizeUuid(characteristic);
+    : service = normalizeUuid(service),
+      characteristic = normalizeUuid(characteristic);
 
   /// Normalised service UUID.
   final String service;
@@ -69,8 +69,8 @@ class BleCharacteristicInfo {
     required String characteristicUuid,
     this.canWrite = false,
     this.canWriteWithoutResponse = false,
-  })  : serviceUuid = normalizeUuid(serviceUuid),
-        characteristicUuid = normalizeUuid(characteristicUuid);
+  }) : serviceUuid = normalizeUuid(serviceUuid),
+       characteristicUuid = normalizeUuid(characteristicUuid);
 
   /// Normalised service UUID.
   final String serviceUuid;
@@ -116,8 +116,9 @@ BleCharacteristicInfo? selectWriteCharacteristic(
   final writable = discovered.where((c) => c.isWritable).toList();
   if (serviceUuid != null || characteristicUuid != null) {
     final service = serviceUuid == null ? null : normalizeUuid(serviceUuid);
-    final characteristic =
-        characteristicUuid == null ? null : normalizeUuid(characteristicUuid);
+    final characteristic = characteristicUuid == null
+        ? null
+        : normalizeUuid(characteristicUuid);
     for (final c in writable) {
       if ((service == null || c.serviceUuid == service) &&
           (characteristic == null || c.characteristicUuid == characteristic)) {
@@ -157,8 +158,8 @@ enum BleWriteMode {
 /// Prefers acknowledged writes whenever the characteristic supports them.
 BleWriteMode chooseWriteMode(BleCharacteristicInfo characteristic) =>
     characteristic.canWrite
-        ? BleWriteMode.withResponse
-        : BleWriteMode.withoutResponse;
+    ? BleWriteMode.withResponse
+    : BleWriteMode.withoutResponse;
 
 /// The smallest payload every BLE link can carry: the default ATT MTU of 23
 /// minus 3 bytes of header.
