@@ -11,7 +11,12 @@ Sales slip.
   `Receipt.storeName` when the shop profile has no name.
 - Items with a negative `discountPct` (a markup) print a `Наценка:` row with
   the percentage and a `+` amount, and the totals get a symmetric markup row;
-  `ReceiptLabels.markupLabel`, `ReceiptItem.hasMarkup`.
+  `ReceiptLabels.markupLabel`, `ReceiptItem.hasMarkup`. Slip totals are
+  computed in whole cents (each line's discount and markup rounded, then
+  summed), so subtotal, discount, markup and total rows always add up; zero
+  discount and markup rows are not printed.
+- Word wrap avoids a lone last word (anti-widow rule).
+- `formatMoney` throws `ArgumentError` for amounts of 1e13 or more.
 - `ShopProfile` and new optional `Receipt`, `ReceiptItem` and `ReceiptLabels`
   fields; existing receipts and goldens are unchanged.
 - Image rows: `PrintRow.image`, `Bitmap.fromRgba`, `Bitmap.fromLuma`,
@@ -22,7 +27,6 @@ Sales slip.
 - Text rows can scale their height independently (`heightScale`).
 - `tool/preview.dart` takes `--layout standard|slip` and rejects unknown
   option values; the example has a sales slip (`buildSlipExampleBytes`).
-
 - `adapters/`: a separate, unpublished Flutter package with compile-checked
   `PrinterTransport` examples for `flutter_blue_plus` and
   `print_bluetooth_thermal`; `example/adapters.md` now points to it.

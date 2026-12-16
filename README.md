@@ -118,7 +118,9 @@ ru|kk|uz --out file.pbm`; the shop and its logo in the example are made up.
 - The big shop name is the 12x24 font scaled up, so it looks blocky. For a
   smooth look put the shop name into the logo image.
 - Long text is word-wrapped by the layout, and an amount that does not fit
-  beside its label moves to its own row. A no-break space (U+00A0) keeps two
+  beside its label moves to its own row. A last line of one word pulls the
+  previous line's last word down with it (when that line has at least three
+  words and the pair still fits), so no single word is left alone. A no-break space (U+00A0) keeps two
   words together, for example `3\u00A0дней`.
 - Any image can also be a row of your own layout: `PrintRow.image`.
 - Slip captions come from `ReceiptLabels` (the `slip...`, `...Label` fields,

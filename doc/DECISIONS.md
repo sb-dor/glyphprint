@@ -99,6 +99,15 @@ optional with defaults. Status: accepted.
 `scale`), so the total line can be double height without doubling its width
 and the shop name can be as large as fits the paper. Status: accepted.
 
+**G-P. `adapters/` is an unpublished examples package.** `adapters/` is a
+separate Flutter package, outside the published archive and the root
+analysis, with compile-checked `PrinterTransport` examples for
+`flutter_blue_plus` and `print_bluetooth_thermal`. They are examples to copy,
+not dependencies of `glyphprint`, which keeps zero runtime dependencies. The
+plugin versions are pinned exactly so the examples keep compiling. Using
+`flutter_blue_plus` in a product requires the app owner to choose its
+licence. Status: accepted.
+
 **Provenance of the slip layout.** The slip layout is written from a
 photographed receipt and from public standards (ISO/IEC 18004 for QR). No
 other printing library's source was read to copy its structure or names;
