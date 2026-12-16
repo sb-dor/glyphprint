@@ -102,11 +102,16 @@ and the shop name can be as large as fits the paper. Status: accepted.
 **G-P. `adapters/` is an unpublished examples package.** `adapters/` is a
 separate Flutter package, outside the published archive and the root
 analysis, with compile-checked `PrinterTransport` examples for
-`flutter_blue_plus` and `print_bluetooth_thermal`. They are examples to copy,
-not dependencies of `glyphprint`, which keeps zero runtime dependencies. The
-plugin versions are pinned exactly so the examples keep compiling. Using
-`flutter_blue_plus` in a product requires the app owner to choose its
-licence. Status: accepted.
+`flutter_blue_plus` (BLE) and `print_bluetooth_thermal` (Classic on Android).
+They are examples to copy, not dependencies of `glyphprint`, which keeps zero
+runtime dependencies. The plugin versions are pinned exactly
+(`flutter_blue_plus` 2.3.17, `print_bluetooth_thermal` 1.2.5) and the lockfile
+is committed so the examples keep compiling; CI analyzes and tests them. The
+Classic adapter sends one `writeBytes` call because the Android plugin
+prepends a line feed to every call. `flutter_blue_plus` is not BSD: it needs a
+paid commercial licence for any for-profit use and may send build-time licence
+telemetry, so the adapter makes the app owner pass the `License` explicitly.
+Nothing has been run on real hardware yet. Status: accepted.
 
 **Provenance of the slip layout.** The slip layout is written from a
 photographed receipt and from public standards (ISO/IEC 18004 for QR). No
