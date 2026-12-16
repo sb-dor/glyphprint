@@ -1,0 +1,108 @@
+---
+title: Transports
+description: The PrinterTransport contract, chunked sending and the Bluetooth adapters.
+---
+
+glyphprint sends nothing by itself except through the `PrinterTransport`
+interface you implement, or the optional `TcpTransport` (TCP port 9100, not
+available on the web).
+
+```dart
+abstract interface class PrinterTransport {
+  String get displayName;
+  bool get isConnected;
+  Future<void> connect();
+  Future<void> send(Uint8List data);
+  Future<void> disconnect();
+}
+```
+
+:::warning
+`send` must not complete until the bytes have left the device, because
+`GlyphPrinter.print` disconnects right after it. Return early and the end of
+the receipt is lost.
+:::
+
+## Small buffers
+
+Raster receipts are large (about 43 KB for 600 rows at 80 mm). On BLE and other
+small-buffer links use `sendInChunks` (chunk size, optional pause).
+
+## A plain Socket
+
+`TcpTransport` already does this; write your own only if you need something
+different, such as TLS or a proxy.
+
+```dart
+class SocketTransport implements PrinterTransport {
+  SocketTransport(this.host, [this.port = 9100]);
+  final String host;
+  final int port;
+  Socket? _socket;
+
+  @override
+  String get displayName => '$host:$port';
+  @override
+  bool get isConnected => _socket != null;
+
+  @override
+  Future<void> connect() async =>
+      _socket = await Socket.connect(host, port, timeout: Duration(seconds: 5));
+
+  @override
+  Future<void> send(Uint8List data) async {
+    _socket!.add(data);
+    await _socket!.flush(); // waits for the real write
+  }
+
+  @override
+  Future<void> disconnect() async {
+    await _socket?.close();
+    _socket = null;
+  }
+}
+```
+
+## Bluetooth adapters
+
+[`adapters/`](https://github.com/sb-dor/glyphprint/tree/main/adapters) is a
+separate Flutter package with transports for two popular plugins. It is
+compiled and analyzed in CI, with unit tests for the logic that does not need
+hardware. It is **not** a dependency of glyphprint, it is not published with
+it, and it has not been run against a real printer. Copy or adapt it.
+
+### BLE: `flutter_blue_plus`
+
+`FlutterBluePlusTransport` connects to a known remote id, finds a writable
+characteristic, sizes chunks from the negotiated MTU and prefers acknowledged
+writes so `send` really waits.
+
+- On iOS the remote id is a per-installation UUID, and CoreBluetooth only
+  reconnects to peripherals the app has already discovered, so scan first.
+- `flutter_blue_plus` 2.3.17 is free for personal, nonprofit and educational
+  use and needs a paid commercial licence for for-profit use. `connect`
+  requires a `License`: pass `License.nonprofit` or `License.commercial`. Read
+  its LICENSE before using it.
+
+### Classic: `print_bluetooth_thermal`
+
+`PrintBluetoothThermalTransport` connects by MAC address (the printer must be
+paired in system settings), sends the receipt in a single `writeBytes` call and
+waits a short settle delay. Things to know about plugin 1.2.5:
+
+- On Android every `writeBytes` call starts with a line feed, so one receipt
+  gets a blank line of about 3-4 mm at the top. The adapter therefore never
+  chunks.
+- On Android `writeBytes` runs on the main thread. A large receipt on a slow
+  link can freeze the UI.
+- The bytes must be a `List<int>`, not a `Uint8List`, or Android always
+  answers `false`. The adapter does this.
+- Classic Bluetooth on iOS needs MFi accessories, so a Classic SPP printer will
+  not work there.
+
+## Not covered
+
+Background printing, permissions, enabling Bluetooth, scanning and choosing a
+printer are the app's job. The adapters report `permissionDenied` or
+`adapterOff`. Expect to tune `drainDelay`, `settleDelay` and the UUIDs per
+printer.

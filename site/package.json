@@ -1,0 +1,19 @@
+{
+  "name": "glyphprint-docs",
+  "private": true,
+  "scripts": {
+    "docs:dev": "blume dev",
+    "docs:build": "blume build",
+    "docs:check": "blume check",
+    "docs:validate": "blume validate"
+  },
+  "dependencies": {
+    "blume": "2.2.7"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7"
+  }
+}

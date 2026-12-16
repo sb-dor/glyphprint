@@ -1,0 +1,42 @@
+---
+title: Testing on printers
+description: A checklist for the first real-printer runs.
+---
+
+The package has been tested with unit and golden tests only, not on hardware.
+Use this checklist for the first real-printer runs, and open an issue with the
+results.
+
+## Setup
+
+- Send the receipts from `example/glyphprint_example.dart` (`ru`, `kk`, `uz`)
+  through your own transport. Preview them first with
+  `dart run tool/preview.dart --paper 58 --out preview.pbm`.
+- Run each test on 58 mm and 80 mm paper, over Classic Bluetooth and BLE (and
+  TCP or USB if you have them).
+- On BLE and other small-buffer links send with `sendInChunks`; start with chunk
+  size 20 to 180 and a pause of 0 to 20 ms.
+- If the printer ignores the receipt or prints garbage, repeat with
+  `cancelChineseMode: true`. If a stray character prints at the top, repeat
+  with it off.
+
+## Checks
+
+The full table with all twelve checks is in
+[`doc/PRINTER_TESTING.md`](https://github.com/sb-dor/glyphprint/blob/main/doc/PRINTER_TESTING.md).
+The main ones:
+
+1. A Russian line such as `Хлеб белый ёЁ №1 ₽`: all letters present.
+2. A Kazakh line: every special letter drawn, none replaced by `?`.
+3. An Uzbek line: `ʻ` and `ʼ` visible and different.
+4. The example receipts: columns line up.
+5. A 300-item receipt: complete, no dropped or repeated bands.
+6. Large solid areas: no fading or stripes between bands.
+7. Cut and feed: text not cut off.
+8. The sales slip with a logo, and a QR code scanned with a phone camera.
+
+## What to record
+
+Printer model and firmware, paper width, connection and package used, chunk
+size and pause, `cancelChineseMode`, pass or fail per check, print time for the
+300-item receipt, density setting and a photo of the result.

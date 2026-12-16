@@ -1,0 +1,72 @@
+---
+title: glyphprint
+description: Receipts on ESC/POS thermal printers in Russian and other CIS languages, in pure Dart.
+sidebar:
+  label: Introduction
+  order: 0
+---
+
+glyphprint prints receipts on ESC/POS thermal printers in Russian, Uzbek,
+Kazakh and other Cyrillic and Latin-based languages, without depending on the
+printer's code pages. It is pure Dart: no runtime dependencies, no Flutter.
+
+Cheap thermal printers ship with different code pages and often lack the
+letters of Central Asian languages (`Ә Ғ Қ Ң Ө Ұ Ү Һ`, `ʻ ʼ`, `₸`). Text sent
+as bytes comes out wrong, or as Chinese characters. glyphprint draws
+everything itself: the receipt is rendered with a built-in bitmap font into an
+image and sent as ESC/POS raster commands (`GS v 0`).
+
+:::note
+Version 1 has no code-page text mode, no Bluetooth or USB code and no printer
+discovery. You bring the connection through a small `PrinterTransport`
+interface; TCP (port 9100) is built in.
+:::
+
+## Install
+
+```yaml title="pubspec.yaml"
+dependencies:
+  glyphprint: ^0.1.1
+```
+
+## Print a receipt
+
+```dart
+import 'package:glyphprint/glyphprint.dart';
+
+Future<void> main() async {
+  final receipt = Receipt(
+    storeName: 'Магазин «Ёлочка»',
+    printedAt: DateTime(2026, 12, 11, 14, 30),
+    cash: 100000,
+    items: const [
+      ReceiptItem(id: '1', label: 'Хлеб белый', unit: 'шт', price: 4000, qty: 2),
+    ],
+  );
+  final printer = GlyphPrinter(paper: PaperWidth.mm80);
+  await printer.print(receipt, via: TcpTransport(host: '192.168.1.100'));
+}
+```
+
+## What next?
+
+<CardGroup>
+  <Card title="Getting started" href="/getting-started">
+    Install, preview without a printer, print over TCP.
+  </Card>
+  <Card title="Receipts and layouts" href="/receipts-and-layouts">
+    Paper widths, the three layouts, the receipt model.
+  </Card>
+  <Card title="Sales slip" href="/sales-slip">
+    Logo, QR code and shop profile.
+  </Card>
+  <Card title="Transports" href="/transports">
+    The PrinterTransport contract and Bluetooth adapters.
+  </Card>
+  <Card title="Languages and fonts" href="/languages-and-fonts">
+    Covered letters, labels, custom fonts, licence.
+  </Card>
+  <Card title="Testing on printers" href="/testing-on-printers">
+    A checklist for the first real-printer runs.
+  </Card>
+</CardGroup>

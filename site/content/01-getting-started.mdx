@@ -1,0 +1,59 @@
+---
+title: Getting started
+description: Install glyphprint, preview a receipt without a printer, print over TCP.
+---
+
+## Install
+
+```yaml title="pubspec.yaml"
+dependencies:
+  glyphprint: ^0.1.1
+```
+
+```bash
+dart pub get
+```
+
+## Preview without a printer
+
+`printer.render(receipt)` returns the ESC/POS bytes and
+`printer.renderBitmap(receipt)` returns the image, so you can test layouts in
+unit tests or on the web.
+
+The repository also has a preview tool that prints the example receipt as
+text, or writes a PBM image (one dot is one pixel):
+
+```bash
+dart run tool/preview.dart --layout standard --paper 80 --lang ru --out preview.pbm
+```
+
+| Option | Values |
+| --- | --- |
+| `--layout` | `standard`, `slip` |
+| `--paper` | `58`, `80` |
+| `--lang` | `ru`, `kk`, `uz` |
+| `--out` | a file name; without it the receipt is printed as text |
+
+## Print over TCP
+
+`TcpTransport` talks to a network printer on port 9100. It is not available on
+the web.
+
+```dart
+final printer = GlyphPrinter(paper: PaperWidth.mm58);
+await printer.print(receipt, via: TcpTransport(host: '192.168.1.100'));
+```
+
+For Bluetooth, USB or anything else, implement `PrinterTransport`; see
+[Transports](/transports).
+
+## Settings
+
+`GlyphPrinter` also takes `layout`, `labels`, `regularFont`, `boldFont`,
+`bandRows` (default 128), `feedLines`, `cut` and `cancelChineseMode`.
+
+`cancelChineseMode` is off by default. When on, `FS .` (cancel Chinese mode) is
+sent after initialisation. Some models (the MPT-II / PP583E class) start in a
+GB18030 mode and ignore commands until it is cancelled. Printers that do not
+know `FS .` may print a stray character for it, so enable it only if a model
+needs it.

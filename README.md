@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/sb-dor/glyphprint/actions/workflows/ci.yml/badge.svg)](https://github.com/sb-dor/glyphprint/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Docs](https://img.shields.io/badge/docs-sb--dor.github.io%2Fglyphprint-informational)](https://sb-dor.github.io/glyphprint/)
 
 Prints receipts on ESC/POS thermal printers in Russian, Uzbek, Kazakh and
 other Cyrillic and Latin-based languages, without depending on the printer's
