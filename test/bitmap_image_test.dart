@@ -95,6 +95,45 @@ void main() {
       expect(b.toDebugString(), '#\n.');
     });
 
+    test('Floyd-Steinberg 3x2: weights 3/16 and 1/16, clamp at 255', () {
+      // Rows [255 127 255] and [105 140 70]; threshold 128, ink below it.
+      // (1,0)=127 is ink, error 127: (2,0) += 55.56, (0,1) += 23.81 (3/16),
+      // (1,1) += 39.69, (2,1) += 7.94 (1/16).
+      // (2,0) = 310.56 clamps to 255: white, error 0 (unclamped it would
+      // leak 10.4 into (1,1) and flip it).
+      // (0,1) = 105 + 23.81 = 128.81: white (without the 3/16 share it
+      // would be ink); error -126.19.
+      // (1,1) = 140 + 39.69 - 126.19 * 7/16 = 124.48: ink, error 124.48.
+      // (2,1) = 70 + 7.94 + 124.48 * 7/16 = 132.40: white (without the
+      // 1/16 share, 124.47: ink).
+      final b = Bitmap.fromLuma(
+        3,
+        2,
+        Uint8List.fromList([255, 127, 255, 105, 140, 70]),
+      );
+      expect(b.toDebugString(), '.#.\n.#.');
+    });
+
+    test('Floyd-Steinberg does not wrap error from the row end', () {
+      // (2,0) = 100 is ink, error 100. Its right share (43.75) must not
+      // land on (0,1) = 90, which stays ink (it would become 133.75, white).
+      final b = Bitmap.fromLuma(
+        3,
+        2,
+        Uint8List.fromList([255, 255, 100, 90, 255, 255]),
+      );
+      expect(b.toDebugString(), '..#\n#..');
+    });
+
+    test('Floyd-Steinberg clamps at 0 as well', () {
+      // (0,0) = 200 is white, error -55. (1,0) = 10 - 24.06 = -14.06 clamps
+      // to 0: ink, error 0 (unclamped: -14.06). (0,1) = 147 - 17.19 = 129.81:
+      // white; unclamped the leaked -2.64 would make it 127.18, ink.
+      // (1,1) = 180 - 3.44 - 125.19 * 7/16 = 121.79: ink.
+      final b = Bitmap.fromLuma(2, 2, Uint8List.fromList([200, 10, 147, 180]));
+      expect(b.toDebugString(), '.#\n.#');
+    });
+
     test('zero size gives an empty bitmap', () {
       final b = Bitmap.fromLuma(0, 5, Uint8List(0));
       expect(b.width, 0);
