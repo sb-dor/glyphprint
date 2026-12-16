@@ -66,7 +66,9 @@ import 'slip_helpers.dart';
 /// [ReceiptLabels.markupLabel] row with the percentage and a signed amount
 /// (`Наценка: 10%      +10,00 сом.`), and when any item has a markup the
 /// totals block gets a markup row after the discount row, so the subtotal,
-/// discount, markup and total rows add up. Returns (negative quantities)
+/// discount, markup and total rows add up: amounts are rounded to whole
+/// cents per line and summed as integers, and a discount or markup row that
+/// rounds to zero is not printed. Returns (negative quantities)
 /// print their amounts with a single minus sign. The customer line prints
 /// [Receipt.customerName], or [Receipt.customerCode] when there is no name.
 ///
@@ -175,25 +177,27 @@ class SlipLayout implements ReceiptLayout {
     }
     for (final line in justifyRows(
       qty,
-      _money(item.lineSubtotal, labels),
+      _cents(moneyToCents(item.lineSubtotal), labels),
       width,
     )) {
       out.add(PrintRow('$indent$line'));
     }
-    if (item.hasDiscount) {
+    final discount = _discountCents(item);
+    if (discount != 0) {
       final rows = justifyRows(
         '${labels.discountLabel} ${formatQty(item.discountPct!)}%',
-        _money(-item.lineDiscount, labels),
+        _cents(-discount, labels),
         width,
       );
       for (final line in rows) {
         out.add(PrintRow('$indent$line'));
       }
     }
-    if (item.hasMarkup) {
+    final markup = _markupCents(item);
+    if (markup != 0) {
       final rows = justifyRows(
         '${labels.markupLabel} ${formatQty(-item.discountPct!)}%',
-        _signed(-item.lineDiscount, labels),
+        _signed(markup, labels),
         width,
       );
       for (final line in rows) {
@@ -202,30 +206,37 @@ class SlipLayout implements ReceiptLayout {
     }
   }
 
+  /// The item's discount in whole cents (0 when it has none or it rounds to
+  /// nothing); the same number feeds the item row and the totals.
+  static int _discountCents(ReceiptItem item) =>
+      item.hasDiscount ? moneyToCents(item.lineDiscount) : 0;
+
+  /// The item's markup in whole cents (0 when it has none or it rounds to
+  /// nothing).
+  static int _markupCents(ReceiptItem item) =>
+      item.hasMarkup ? moneyToCents(-item.lineDiscount) : 0;
+
   void _writeTotals(_Rows out, Receipt receipt, ReceiptLabels labels) {
-    out.amount(labels.slipSubtotal, _money(receipt.subtotal, labels));
-    // Discounts and markups are summed apart, so the rows add up:
-    // subtotal - discount + markup = total.
-    var discount = 0.0;
-    var markup = 0.0;
-    var anyMarkup = false;
+    // Whole cents, rounded per line and summed as integers, so the rows
+    // add up exactly: subtotal - discount + markup = total.
+    var subtotal = 0, discount = 0, markup = 0;
     for (final item in receipt.items) {
-      if (item.hasDiscount) discount += item.lineDiscount;
-      if (item.hasMarkup) {
-        markup -= item.lineDiscount;
-        anyMarkup = true;
-      }
+      subtotal += moneyToCents(item.lineSubtotal);
+      discount += _discountCents(item);
+      markup += _markupCents(item);
     }
+    final total = subtotal - discount + markup;
+    out.amount(labels.slipSubtotal, _cents(subtotal, labels));
     if (discount != 0) {
-      out.amount(labels.discountLabel, _money(-discount, labels));
+      out.amount(labels.discountLabel, _cents(-discount, labels));
     }
-    if (anyMarkup) {
+    if (markup != 0) {
       out.amount(labels.markupLabel, _signed(markup, labels));
     }
     out
       ..amount(
         labels.slipTotal,
-        _money(receipt.total, labels),
+        _cents(total, labels),
         bold: true,
         heightScale: 2,
       )
@@ -281,9 +292,13 @@ class SlipLayout implements ReceiptLayout {
 
   static const _qrMarginDots = 8;
 
-  /// [v] with an explicit plus sign when it is not negative.
-  String _signed(double v, ReceiptLabels labels) =>
-      v < 0 ? _money(v, labels) : '+${_money(v, labels)}';
+  String _cents(int cents, ReceiptLabels labels) =>
+      '${formatCents(cents)} ${labels.currency}';
+
+  /// [cents] with an explicit plus sign when it is positive; the sign is
+  /// decided on the rounded amount.
+  String _signed(int cents, ReceiptLabels labels) =>
+      cents > 0 ? '+${_cents(cents, labels)}' : _cents(cents, labels);
 
   String _money(double v, ReceiptLabels labels) =>
       '${formatMoney(v)} ${labels.currency}';

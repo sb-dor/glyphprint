@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:glyphprint/glyphprint.dart';
 import 'package:glyphprint/src/layout/layout_helpers.dart';
 import 'package:test/test.dart';
@@ -413,6 +415,7 @@ void main() {
       sellerLabel: 'Жауапты сатушы-кеңесші (аға менеджер):',
       slipSubtotal: 'Жеңілдіктерге дейінгі жалпы сома:',
       slipTitle: 'САТУ ЧЕГІ ЖӘНЕ КЕПІЛДІК ТАЛОНЫ БІР ҚҰЖАТТА',
+      markupLabel: 'Жедел тапсырыс үстемесі (бағаға қосымша):',
     );
     Receipt stress() => Receipt(
       storeName: '',
@@ -440,6 +443,22 @@ void main() {
           unit: 'дана',
           price: 2500,
           qty: 2,
+        ),
+        ReceiptItem(
+          id: '3',
+          label: 'Өте қымбат жабдық, жеделдетілген тапсырыс бойынша',
+          unit: 'комплект',
+          price: 9876543210,
+          qty: 123,
+          discountPct: -37.5,
+        ),
+        ReceiptItem(
+          id: '4',
+          label: 'Қайтарылған жабдық, жеделдетілген тапсырыс',
+          unit: 'дана',
+          price: 123456789,
+          qty: -7,
+          discountPct: -12.5,
         ),
       ],
       shop: const ShopProfile(
@@ -592,6 +611,132 @@ void main() {
     final to = all.indexWhere((r) => r.startsWith('Оплата:'));
     return all.sublist(from < 0 ? 0 : from, to < 0 ? all.length : to);
   }
+
+  group('totals add up in whole cents', () {
+    final amountRe = RegExp(r'(-|\+)?(\d+),(\d\d) сом\.$');
+
+    /// The amount at the end of [row] in cents, or null.
+    int? cents(String row) {
+      final m = amountRe.firstMatch(row);
+      if (m == null) return null;
+      final v = int.parse(m[2]!) * 100 + int.parse(m[3]!);
+      return m[1] == '-' ? -v : v;
+    }
+
+    int? totalsRow(List<String> rows, String prefix) {
+      for (final r in rows) {
+        if (r.startsWith(prefix) && !r.contains('%')) return cents(r);
+      }
+      return null;
+    }
+
+    test('+6% and -4% on two 0,10 items: no rounding drift, no +0,00', () {
+      const up = ReceiptItem(
+        id: '1',
+        label: 'A',
+        unit: 'шт',
+        price: 0.1,
+        qty: 1,
+        discountPct: -6,
+      );
+      const down = ReceiptItem(
+        id: '2',
+        label: 'B',
+        unit: 'шт',
+        price: 0.1,
+        qty: 1,
+        discountPct: 4,
+      );
+      final t0 = texts(build(receipt(items: const [up, down])));
+      // 20 + 1 (markup 0,006 -> 0,01) - 0 (discount 0,004 -> 0,00) = 21.
+      expect(totalsRow(t0, 'Общая сумма:'), 20);
+      expect(totalsRow(t0, 'Скидка:'), isNull);
+      expect(totalsRow(t0, 'Наценка:'), 1);
+      expect(totalsRow(t0, 'ИТОГО:'), 21);
+    });
+
+    test(
+      'markups that round to zero print no markup row, sign after rounding',
+      () {
+        const tiny = ReceiptItem(
+          id: '1',
+          label: 'A',
+          unit: 'шт',
+          price: 0.1,
+          qty: 1,
+          discountPct: -4,
+        );
+        final t0 = texts(build(receipt(items: const [tiny])));
+        expect(t0.any((s) => s.contains('Наценка')), isFalse);
+        expect(totalsRow(t0, 'ИТОГО:'), 10);
+        // A tiny negative markup (a return) must not print a sign or a row.
+        const back = ReceiptItem(
+          id: '1',
+          label: 'A',
+          unit: 'шт',
+          price: 0.1,
+          qty: -1,
+          discountPct: -4,
+        );
+        final t1 = texts(build(receipt(items: const [back])));
+        expect(t1.any((s) => s.contains('Наценка')), isFalse);
+      },
+    );
+
+    test('500 pseudo-random receipts: rows add up and fit the paper', () {
+      final rnd = math.Random(20261216);
+      const pcts = [null, 0.0, 5.0, 10.0, 12.5, 33.3, -3.0, -6.0, -10.0, -0.7];
+      for (var n = 0; n < 500; n++) {
+        final items = [
+          for (var i = 0; i < 1 + rnd.nextInt(5); i++)
+            ReceiptItem(
+              id: '$i',
+              label: 'Товар $n-$i',
+              unit: 'шт',
+              price: rnd.nextInt(100000) / 100,
+              qty: (rnd.nextInt(40) + 1) * (rnd.nextInt(6) == 0 ? -0.25 : 0.25),
+              discountPct: pcts[rnd.nextInt(pcts.length)],
+            ),
+        ];
+        for (final paper in PaperWidth.values) {
+          final rows = build(receipt(items: items), paper);
+          expectRowsFit(rows, paper, reason: 'receipt $n');
+          final t0 = texts(rows);
+          final why = 'receipt $n ${paper.name}';
+          final sub = totalsRow(t0, 'Общая сумма:')!;
+          final disc = totalsRow(t0, 'Скидка:') ?? 0;
+          final mark = totalsRow(t0, 'Наценка:') ?? 0;
+          final total = totalsRow(t0, 'ИТОГО:')!;
+          expect(sub + disc + mark, total, reason: why);
+          // No zero-amount discount or markup row anywhere.
+          for (final r in t0) {
+            if (r.contains('Скидка:') || r.contains('Наценка:')) {
+              expect(cents(r), isNot(0), reason: '$why: "$r"');
+            }
+          }
+          if (paper == PaperWidth.mm80) {
+            // The per-item rows add up to the totals rows.
+            var itemSub = 0, itemDisc = 0, itemMark = 0;
+            for (final r in t0) {
+              if (!r.startsWith('   ')) continue;
+              final c = cents(r);
+              if (c == null) continue;
+              if (r.startsWith('   Скидка:')) {
+                itemDisc += c;
+              } else if (r.startsWith('   Наценка:')) {
+                itemMark += c;
+              } else {
+                itemSub += c;
+              }
+            }
+            expect(itemSub, sub, reason: why);
+            expect(itemDisc, disc, reason: why);
+            expect(itemMark, mark, reason: why);
+          }
+        }
+      }
+    });
+  });
 
   test('item names of numbers 10 and up hang at the 3-space indent', () {
     final items = [
@@ -790,19 +935,30 @@ void main() {
   });
 
   test('58 mm justified rows are exactly 32 runes', () {
+    const marked = ReceiptItem(
+      id: '2',
+      label: 'Срочный',
+      unit: 'шт',
+      price: 100,
+      qty: 1,
+      discountPct: -10,
+    );
     final rows = build(
-      receipt(changeGiven: 5, owed: 12.5, items: const [item, item]),
+      receipt(changeGiven: 5, owed: 12.5, items: const [item, item, marked]),
       PaperWidth.mm58,
     );
     final justified = texts(rows).where(
       (s) =>
           s.startsWith('   ') ||
           s.startsWith('Общая') ||
+          s.startsWith('Наценка') ||
           s.startsWith('ИТОГО') ||
           s.startsWith('Сдача') ||
           s.startsWith('Долг'),
     );
-    expect(justified.length, 6);
+    // 2 x (qty) + qty + markup + subtotal + markup total + total + change +
+    // owed.
+    expect(justified.length, 9);
     for (final s in justified) {
       expect(s.runes.length, 32, reason: s);
     }
@@ -888,17 +1044,17 @@ void main() {
       expect(() => formatMoney(double.negativeInfinity), throwsArgumentError);
     });
 
-    test('1e15 and above throw with a clear message, below prints', () {
-      expect(formatMoney(999999999999999), '999999999999999,00');
-      expect(formatMoney(-999999999999999), '-999999999999999,00');
-      for (final v in [1e15, -1e15, 1e21, -1e21, 1e300]) {
+    test('1e13 and above throw with a clear message, below prints', () {
+      expect(formatMoney(9999999999999.99), '9999999999999,99');
+      expect(formatMoney(-9999999999999.99), '-9999999999999,99');
+      for (final v in [1e13, -1e13, 1e15, -1e15, 1e21, -1e21, 1e300]) {
         expect(
           () => formatMoney(v),
           throwsA(
             isA<ArgumentError>().having(
               (e) => e.toString(),
               'message',
-              contains('1e15'),
+              contains('1e13'),
             ),
           ),
           reason: '$v',

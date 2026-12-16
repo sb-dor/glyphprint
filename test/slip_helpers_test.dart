@@ -18,8 +18,13 @@ void main() {
     });
 
     test('does nothing when the moved result would not fit', () {
-      // Moving "ccccccc" would make "ccccccc d" (9) > width 8.
-      expect(wordWrap('a b ccccccc d', 8), ['a b', 'ccccccc', 'd']);
+      // Previous line "a b ccccccc" has 3 words, but "ccccccc dddd" is 12 > 11.
+      expect(wordWrap('a b ccccccc dddd', 11), ['a b ccccccc', 'dddd']);
+    });
+
+    test('moves the word when the result fits the width exactly', () {
+      // "cccccc ddd" is exactly 10.
+      expect(wordWrap('a b cccccc ddd', 10), ['a b', 'cccccc ddd']);
     });
 
     test('leaves a last line of two or more words alone', () {

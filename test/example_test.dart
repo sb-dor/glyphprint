@@ -4,6 +4,36 @@ import 'package:test/test.dart';
 import '../example/glyphprint_example.dart';
 import 'support/row_fit.dart';
 
+/// [r] with one marked-up and one returned marked-up item added, so the
+/// markup captions are rendered too.
+Receipt withMarkups(Receipt r) => Receipt(
+  storeName: r.storeName,
+  printedAt: r.printedAt,
+  slipNumber: r.slipNumber,
+  seller: r.seller,
+  paymentMethod: r.paymentMethod,
+  shop: r.shop,
+  items: [
+    ...r.items,
+    const ReceiptItem(
+      id: 'm1',
+      label: 'Срочная доставка',
+      unit: 'шт',
+      price: 12345678,
+      qty: 12,
+      discountPct: -15,
+    ),
+    const ReceiptItem(
+      id: 'm2',
+      label: 'Возврат срочной доставки',
+      unit: 'шт',
+      price: 1500,
+      qty: -1,
+      discountPct: -15,
+    ),
+  ],
+);
+
 void main() {
   test('example receipt renders to ESC/POS bytes starting with init', () {
     final bytes = buildExampleReceiptBytes();
@@ -43,13 +73,31 @@ void main() {
     for (final paper in PaperWidth.values) {
       for (final lang in ['ru', 'kk', 'uz']) {
         final rows = const SlipLayout().build(
-          exampleSlipReceipt(language: lang),
+          withMarkups(exampleSlipReceipt(language: lang)),
           paper,
           slipLabels(lang),
         );
         expectRowsFit(rows, paper, reason: '${paper.name} $lang');
       }
     }
+  });
+
+  test('every example slip prints its own markup caption', () {
+    const captions = {'ru': 'Наценка:', 'kk': 'Үстеме:', 'uz': 'Ustama:'};
+    captions.forEach((lang, caption) {
+      final rows = const SlipLayout().build(
+        withMarkups(exampleSlipReceipt(language: lang)),
+        PaperWidth.mm80,
+        slipLabels(lang),
+      );
+      final text = rows.map((r) => r.text).toList();
+      // One row per marked-up item plus the totals row.
+      expect(
+        text.where((t) => t.contains(caption)),
+        hasLength(3),
+        reason: lang,
+      );
+    });
   });
 
   test('Kazakh slips use Kazakh slip captions, not the Russian defaults', () {
@@ -70,7 +118,7 @@ void main() {
   test('every example slip rune is in the bundled fonts', () {
     for (final lang in ['ru', 'kk', 'uz']) {
       final rows = const SlipLayout().build(
-        exampleSlipReceipt(language: lang),
+        withMarkups(exampleSlipReceipt(language: lang)),
         PaperWidth.mm80,
         slipLabels(lang),
       );
