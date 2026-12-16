@@ -47,23 +47,18 @@ PrinterTransportFailure failureForBleError(Object error, BleStage stage) {
   if (code == null || code < 0 || code >= FbpErrorCode.values.length) {
     return fallback;
   }
-  switch (FbpErrorCode.values[code]) {
-    case FbpErrorCode.adapterIsOff:
-      return PrinterTransportFailure.adapterOff;
-    case FbpErrorCode.userRejected:
-      return PrinterTransportFailure.permissionDenied;
-    case FbpErrorCode.serviceNotFound:
-    case FbpErrorCode.characteristicNotFound:
-      return PrinterTransportFailure.notAPrinter;
-    case FbpErrorCode.connectionCanceled:
-      return PrinterTransportFailure.connectionFailed;
-    case FbpErrorCode.deviceIsDisconnected:
-    case FbpErrorCode.timeout:
-    case FbpErrorCode.success:
-    case FbpErrorCode.androidOnly:
-    case FbpErrorCode.applePlatformOnly:
-    case FbpErrorCode.createBondFailed:
-    case FbpErrorCode.removeBondFailed:
-      return fallback;
-  }
+  // A lookup, not an exhaustive switch, so a new FbpErrorCode in a later
+  // plugin version cannot break the build; it just uses the fallback.
+  return _failureByCode[FbpErrorCode.values[code]] ?? fallback;
 }
+
+/// Codes with one meaning at every stage. The rest (timeouts, a dropped
+/// device, platform-only errors) depend on the stage.
+const Map<FbpErrorCode, PrinterTransportFailure> _failureByCode = {
+  FbpErrorCode.adapterIsOff: PrinterTransportFailure.adapterOff,
+  // Only turnOn() throws this: the user declined to enable Bluetooth.
+  FbpErrorCode.userRejected: PrinterTransportFailure.adapterOff,
+  FbpErrorCode.serviceNotFound: PrinterTransportFailure.notAPrinter,
+  FbpErrorCode.characteristicNotFound: PrinterTransportFailure.notAPrinter,
+  FbpErrorCode.connectionCanceled: PrinterTransportFailure.connectionFailed,
+};

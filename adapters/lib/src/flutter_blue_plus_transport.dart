@@ -59,7 +59,15 @@ class FlutterBluePlusTransport implements PrinterTransport {
     this.connectTimeout = const Duration(seconds: 20),
     this.withoutResponsePause = const Duration(milliseconds: 20),
     this.drainDelay = const Duration(milliseconds: 500),
-  });
+  }) {
+    if (maxChunkSize < minBleChunkSize || maxChunkSize > maxBleChunkSize) {
+      throw ArgumentError.value(
+        maxChunkSize,
+        'maxChunkSize',
+        'must be between $minBleChunkSize and $maxBleChunkSize',
+      );
+    }
+  }
 
   /// The device's remote id: a MAC address on Android, a UUID on iOS.
   final String remoteId;

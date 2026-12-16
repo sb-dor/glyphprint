@@ -32,14 +32,14 @@ void main() {
   });
 
   group('failureForBleError', () {
-    test('adapter off and user rejected are specific', () {
+    test('adapter off and a declined turn-on are adapterOff', () {
       expect(
         failureForBleError(fbp(FbpErrorCode.adapterIsOff), BleStage.connect),
         PrinterTransportFailure.adapterOff,
       );
       expect(
         failureForBleError(fbp(FbpErrorCode.userRejected), BleStage.connect),
-        PrinterTransportFailure.permissionDenied,
+        PrinterTransportFailure.adapterOff,
       );
     });
 
