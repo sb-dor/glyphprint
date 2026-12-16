@@ -30,4 +30,22 @@ void main() {
       expect(wordWrap('a b c', 10), ['a b c']);
     });
   });
+
+  group('wrapHanging', () {
+    test('continuation lines hang under the prefix by default', () {
+      expect(wrapHanging('1. ', 'aaa bbb ccc', 9), [
+        '1. aaa',
+        '   bbb',
+        '   ccc',
+      ]);
+    });
+
+    test('an explicit indent replaces the prefix width', () {
+      expect(wrapHanging('10. ', 'aaa bbb ccc', 10, indent: 3), [
+        '10. aaa',
+        '   bbb',
+        '   ccc',
+      ]);
+    });
+  });
 }

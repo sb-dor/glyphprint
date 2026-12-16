@@ -593,6 +593,31 @@ void main() {
     return all.sublist(from < 0 ? 0 : from, to < 0 ? all.length : to);
   }
 
+  test('item names of numbers 10 and up hang at the 3-space indent', () {
+    final items = [
+      for (var i = 1; i <= 10; i++)
+        ReceiptItem(
+          id: '$i',
+          label: i == 10
+              ? 'Очень длинное название товара которое переносится'
+              : 'Товар $i',
+          unit: 'шт',
+          price: 10,
+          qty: 1,
+          sku: i == 10 ? 'ABC-1' : null,
+        ),
+    ];
+    final t0 = texts(build(receipt(items: items), PaperWidth.mm58));
+    final at10 = t0.indexWhere((s) => s.startsWith('10. '));
+    expect(t0.sublist(at10, at10 + 5), [
+      '10. Очень длинное название',
+      '   товара которое переносится',
+      '   Артикул: ABC-1',
+      '   1 шт x 10,00       10,00 сом.',
+      '-' * 32,
+    ]);
+  });
+
   test('a negative discountPct is a markup row, not a discount row', () {
     final t0 = texts(build(receipt(items: const [markupItem])));
     expect(t0.any((s) => s.contains('Скидка')), isFalse);

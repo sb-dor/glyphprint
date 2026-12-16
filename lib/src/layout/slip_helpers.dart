@@ -83,16 +83,19 @@ List<String> justifyRows(String left, String right, int width) {
   ];
 }
 
-/// [text] word-wrapped to [width] runes with [prefix] before the first line
-/// and as many spaces as [prefix] has runes before every other line.
-List<String> wrapHanging(String prefix, String text, int width) {
-  final indent = prefix.runes.length;
-  final inner = width - indent < 1 ? 1 : width - indent;
+/// [text] word-wrapped with [prefix] before the first line and [indent]
+/// spaces before every other line (default: as many as [prefix] has runes).
+/// Every line, including the first, is at most [width] runes; the text is
+/// wrapped at [width] minus the wider of prefix and indent.
+List<String> wrapHanging(String prefix, String text, int width, {int? indent}) {
+  final hang = indent ?? prefix.runes.length;
+  final widest = hang > prefix.runes.length ? hang : prefix.runes.length;
+  final inner = width - widest < 1 ? 1 : width - widest;
   final lines = wordWrap(text, inner);
   if (lines.isEmpty) return [prefix.trimRight()];
   return [
     for (var i = 0; i < lines.length; i++)
-      '${i == 0 ? prefix : ' ' * indent}${lines[i]}',
+      '${i == 0 ? prefix : ' ' * hang}${lines[i]}',
   ];
 }
 

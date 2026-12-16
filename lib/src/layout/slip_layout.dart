@@ -161,6 +161,9 @@ class SlipLayout implements ReceiptLayout {
       '$idx. ',
       cleanText(item.label) ?? '',
       out.cols,
+      // Same indent as the quantity and article lines, also for item
+      // numbers of two or more digits.
+      indent: indent.length,
     )) {
       out.add(PrintRow(line));
     }
