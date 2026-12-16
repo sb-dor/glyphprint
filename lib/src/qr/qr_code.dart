@@ -105,6 +105,51 @@ QrCode qrEncodeWithMask(String text, QrEcc ecc, int mask, {int? minVersion}) {
 /// Internal: for tests, not exported.
 int qrPenalty(QrCode code) => _penalty(code._modules, code.size);
 
+/// Splits [data] (the data codewords of a [version] symbol at [ecc]) into
+/// blocks, appends Reed-Solomon codewords and interleaves data then error
+/// correction codewords. Internal: for tests, not exported.
+///
+/// Throws [StateError] when [data] does not have exactly the table's number
+/// of data codewords.
+List<int> qrAddErrorCorrection(int version, QrEcc ecc, List<int> data) {
+  final dataTotal = qrDataCodewords(version, ecc);
+  if (data.length != dataTotal) {
+    throw StateError(
+      'Version $version at ${ecc.name} takes $dataTotal data codewords, '
+      'got ${data.length}',
+    );
+  }
+  final numBlocks = qrBlockCount(version, ecc);
+  final ecLen = qrEcPerBlock(version, ecc);
+  // Blocks hold shortData codewords; the last dataTotal % numBlocks hold one
+  // more.
+  final shortData = dataTotal ~/ numBlocks;
+  final numShort = numBlocks - dataTotal % numBlocks;
+  final rs = QrReedSolomon(ecLen);
+  final dataBlocks = <List<int>>[];
+  final ecBlocks = <List<int>>[];
+  var k = 0;
+  for (var i = 0; i < numBlocks; i++) {
+    final len = shortData + (i < numShort ? 0 : 1);
+    final block = data.sublist(k, k + len);
+    k += len;
+    dataBlocks.add(block);
+    ecBlocks.add(rs.remainder(block));
+  }
+  final out = <int>[];
+  for (var i = 0; i <= shortData; i++) {
+    for (final b in dataBlocks) {
+      if (i < b.length) out.add(b[i]);
+    }
+  }
+  for (var i = 0; i < ecLen; i++) {
+    for (final b in ecBlocks) {
+      out.add(b[i]);
+    }
+  }
+  return out;
+}
+
 /// Holds the unmasked symbol (function patterns and data) of one encoding.
 class _Builder {
   _Builder(this.version, this.ecc, List<int> data)
@@ -112,7 +157,7 @@ class _Builder {
       _base = Uint8List((version * 4 + 17) * (version * 4 + 17)),
       _function = Uint8List((version * 4 + 17) * (version * 4 + 17)) {
     _drawFunctionPatterns();
-    _placeData(_addErrorCorrection(data));
+    _placeData(qrAddErrorCorrection(version, ecc, data));
   }
 
   factory _Builder.forText(String text, QrEcc ecc, int? minVersion) {
@@ -165,39 +210,6 @@ class _Builder {
     return out;
   }
 
-  /// Splits [data] into blocks, appends Reed-Solomon codewords and
-  /// interleaves data then error correction codewords.
-  List<int> _addErrorCorrection(List<int> data) {
-    final numBlocks = qrBlockCount(version, ecc);
-    final ecLen = qrEcPerBlock(version, ecc);
-    final total = qrTotalCodewords(version);
-    final numShort = numBlocks - total % numBlocks;
-    final shortData = total ~/ numBlocks - ecLen;
-    final rs = QrReedSolomon(ecLen);
-    final dataBlocks = <List<int>>[];
-    final ecBlocks = <List<int>>[];
-    var k = 0;
-    for (var i = 0; i < numBlocks; i++) {
-      final len = shortData + (i < numShort ? 0 : 1);
-      final block = data.sublist(k, k + len);
-      k += len;
-      dataBlocks.add(block);
-      ecBlocks.add(rs.remainder(block));
-    }
-    final out = <int>[];
-    for (var i = 0; i <= shortData; i++) {
-      for (final b in dataBlocks) {
-        if (i < b.length) out.add(b[i]);
-      }
-    }
-    for (var i = 0; i < ecLen; i++) {
-      for (final b in ecBlocks) {
-        out.add(b[i]);
-      }
-    }
-    return out;
-  }
-
   void _set(int x, int y, bool dark) {
     _base[y * size + x] = dark ? 1 : 0;
     _function[y * size + x] = 1;
@@ -222,8 +234,7 @@ class _Builder {
         if (!corner) _drawAlignment(align[i], align[j]);
       }
     }
-    // Reserve format areas (real bits drawn per mask) and the dark module.
-    _drawFormat(0);
+    _reserveFormat();
     _drawVersion();
   }
 
@@ -259,18 +270,9 @@ class _Builder {
     return (d << 10 | rem) ^ 0x5412;
   }
 
-  void _drawFormat(int mask, [Uint8List? target]) {
-    final bits = _formatBits(ecc, mask);
-    final t = target;
-    void put(int x, int y, int i) {
-      final dark = (bits >> i) & 1 != 0;
-      if (t == null) {
-        _set(x, y, dark);
-      } else {
-        t[y * size + x] = dark ? 1 : 0;
-      }
-    }
-
+  /// Calls [put] with the column, row and bit index (0 = least significant)
+  /// of every module of the two format information copies.
+  void _forEachFormatModule(void Function(int x, int y, int bit) put) {
     // Copy around the top-left finder.
     for (var i = 0; i <= 5; i++) {
       put(8, i, i);
@@ -288,11 +290,23 @@ class _Builder {
     for (var i = 8; i < 15; i++) {
       put(8, size - 15 + i, i);
     }
-    if (t == null) {
-      _set(8, size - 8, true);
-    } else {
-      t[(size - 8) * size + 8] = 1;
-    }
+  }
+
+  /// Marks the format areas and the dark module as function modules, with
+  /// placeholder bits (the real bits are written per mask by
+  /// [_writeFormat]).
+  void _reserveFormat() {
+    final bits = _formatBits(ecc, 0);
+    _forEachFormatModule((x, y, i) => _set(x, y, (bits >> i) & 1 != 0));
+    _set(8, size - 8, true);
+  }
+
+  /// Writes the format bits for [mask] and the dark module into [target], a
+  /// copy of the module grid.
+  void _writeFormat(int mask, Uint8List target) {
+    final bits = _formatBits(ecc, mask);
+    _forEachFormatModule((x, y, i) => target[y * size + x] = (bits >> i) & 1);
+    target[(size - 8) * size + 8] = 1;
   }
 
   /// 18 version bits (versions 7+): BCH(18,6) with generator 0x1F25.
@@ -343,7 +357,7 @@ class _Builder {
         if (_maskBit(mask, x, y)) out[y * size + x] ^= 1;
       }
     }
-    _drawFormat(mask, out);
+    _writeFormat(mask, out);
     return out;
   }
 
@@ -382,6 +396,9 @@ int _penalty(Uint8List m, int size) {
           run = 1;
         }
       }
+      // N3 reading: a dark-light-dark-dark-dark-light-dark run (1:1:3:1:1)
+      // costs 40 for each side that has four light modules next to it, so
+      // light on both sides counts 80; the symbol edge counts as light.
       for (var b = 0; b + 7 <= size; b++) {
         if (at(b) == 1 &&
             at(b + 1) == 0 &&

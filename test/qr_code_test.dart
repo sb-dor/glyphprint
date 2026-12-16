@@ -2,11 +2,12 @@ import 'dart:convert';
 
 import 'package:glyphprint/glyphprint.dart';
 import 'package:glyphprint/src/qr/qr_code.dart'
-    show qrEncodeWithMask, qrPenalty;
+    show qrAddErrorCorrection, qrEncodeWithMask, qrPenalty;
 import 'package:glyphprint/src/qr/qr_tables.dart';
 import 'package:test/test.dart';
 
-/// Byte-mode capacity from the tables (4 mode bits + count bits).
+/// Byte-mode capacity from the tables (4 mode bits + count bits); the
+/// literal ISO numbers pinning it are in the 'byte capacities' test.
 int capacity(int version, QrEcc ecc) {
   final countBits = version < 10 ? 8 : 16;
   return (qrDataCodewords(version, ecc) * 8 - 4 - countBits) ~/ 8;
@@ -67,18 +68,58 @@ void main() {
       }
     });
 
-    test('byte capacities for versions 1/10/40', () {
-      const expected = {
-        QrEcc.low: [17, 271, 2953],
-        QrEcc.medium: [14, 213, 2331],
-        QrEcc.quartile: [11, 151, 1663],
-        QrEcc.high: [7, 119, 1273],
+    test('byte capacities are the literal ISO/IEC 18004 table 7 numbers', () {
+      // Byte-mode capacity, pinned from the standard (not from any formula
+      // used by the encoder): version -> [L, M, Q, H].
+      const iso = {
+        1: [17, 14, 11, 7],
+        5: [106, 84, 60, 44],
+        10: [271, 213, 151, 119],
+        20: [858, 666, 482, 382],
+        40: [2953, 2331, 1663, 1273],
       };
-      expected.forEach((ecc, caps) {
-        expect(capacity(1, ecc), caps[0], reason: '$ecc v1');
-        expect(capacity(10, ecc), caps[1], reason: '$ecc v10');
-        expect(capacity(40, ecc), caps[2], reason: '$ecc v40');
+      iso.forEach((v, caps) {
+        for (final ecc in QrEcc.values) {
+          final cap = caps[ecc.index];
+          expect(capacity(v, ecc), cap, reason: '$ecc v$v table');
+          // The encoder agrees at the boundary: cap fits, cap + 1 does not.
+          expect(
+            QrCode.encode(ascii(cap), ecc: ecc, minVersion: v).version,
+            v,
+            reason: '$ecc v$v holds $cap',
+          );
+          if (v < 40) {
+            expect(
+              QrCode.encode(ascii(cap + 1), ecc: ecc, minVersion: v).version,
+              greaterThan(v),
+              reason: '$ecc v$v rejects ${cap + 1}',
+            );
+          }
+        }
       });
+    });
+
+    test('a wrong data length is a StateError naming the table length', () {
+      final ok = List<int>.filled(qrDataCodewords(5, QrEcc.medium), 0x55);
+      expect(
+        qrAddErrorCorrection(5, QrEcc.medium, ok).length,
+        qrTotalCodewords(5),
+      );
+      for (final bad in [
+        ok.sublist(1),
+        [...ok, 0],
+      ]) {
+        expect(
+          () => qrAddErrorCorrection(5, QrEcc.medium, bad),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              contains('${ok.length}'),
+            ),
+          ),
+        );
+      }
     });
   });
 

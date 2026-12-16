@@ -30,11 +30,15 @@ Uint8List _buildLog() {
 int _mul(int a, int b) => a == 0 || b == 0 ? 0 : _exp[_log[a] + _log[b]];
 
 /// Computes error correction codewords of one fixed length for many blocks;
-/// the generator polynomial is built once per instance.
+/// the generator polynomial of each length is built once and cached.
 class QrReedSolomon {
-  /// Builds the generator of degree [ecLength]: the product of (x - a^i)
-  /// for i in 0 until [ecLength].
-  QrReedSolomon(int ecLength) : _gen = _generator(ecLength);
+  /// Uses the generator of degree [ecLength]: the product of (x - a^i) for i
+  /// in 0 until [ecLength].
+  QrReedSolomon(int ecLength)
+    : _gen = _generators.putIfAbsent(ecLength, () => _generator(ecLength));
+
+  /// Generator polynomials by error correction length.
+  static final Map<int, Uint8List> _generators = {};
 
   // Coefficients without the leading 1, highest degree first.
   final Uint8List _gen;
