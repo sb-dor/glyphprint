@@ -36,18 +36,43 @@ String formatAmount(double v) {
   return s == '-0' ? '0' : s;
 }
 
+/// Largest absolute amount the money helpers accept. Amounts are handled
+/// in whole cents, which a double holds exactly up to about 2^46 / 100.
+const double maxMoney = 1e13;
+
+/// [v] as whole cents, rounded the way [formatMoney] prints it.
+///
+/// Throws [ArgumentError] when [v] is NaN or infinite, or when its absolute
+/// value is [maxMoney] or more.
+int moneyToCents(double v) {
+  if (!v.isFinite) {
+    throw ArgumentError.value(v, 'v', 'Amount must be finite');
+  }
+  if (v.abs() >= maxMoney) {
+    throw ArgumentError.value(
+      v,
+      'v',
+      'Amount must be below 1e13 in absolute value',
+    );
+  }
+  return int.parse(v.toStringAsFixed(2).replaceFirst('.', ''));
+}
+
+/// [cents] with two decimals and a decimal comma: `13500` → `135,00`.
+String formatCents(int cents) {
+  final abs = cents.abs();
+  final frac = (abs % 100).toString().padLeft(2, '0');
+  return '${cents < 0 ? '-' : ''}${abs ~/ 100},$frac';
+}
+
 /// Formats a money amount with two decimals and a decimal comma:
 /// `135.0` → `135,00`, `20.9` → `20,90`.
 ///
 /// Prints `0,00` for `-0.0` and for negative values that round to zero.
-/// Throws [ArgumentError] when [v] is NaN or infinite.
-String formatMoney(double v) {
-  if (!v.isFinite) {
-    throw ArgumentError.value(v, 'v', 'Amount must be finite');
-  }
-  final s = v.toStringAsFixed(2).replaceFirst('.', ',');
-  return s == '-0,00' ? '0,00' : s;
-}
+/// Throws [ArgumentError] when [v] is NaN or infinite, or when its absolute
+/// value is 1e13 or more (beyond that whole cents are no longer exact in a
+/// double, and from 1e21 `toStringAsFixed` switches to exponent notation).
+String formatMoney(double v) => formatCents(moneyToCents(v));
 
 /// Left-aligns [s] in a field of [width] characters, truncating it if it is
 /// too long.

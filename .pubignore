@@ -1,1 +1,4 @@
 doc/superpowers/
+adapters/
+build/
+coverage/
