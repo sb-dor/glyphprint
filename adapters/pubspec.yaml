@@ -1,0 +1,21 @@
+name: glyphprint_adapters_example
+description: Compile-checked examples of glyphprint PrinterTransport adapters for popular Flutter Bluetooth plugins.
+publish_to: none
+version: 0.0.1
+
+environment:
+  sdk: ^3.5.0
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  glyphprint:
+    path: ..
+  flutter_blue_plus: ^2.3.17
+  print_bluetooth_thermal: ^1.2.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
