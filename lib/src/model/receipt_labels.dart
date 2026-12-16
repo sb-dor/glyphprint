@@ -28,6 +28,7 @@ class ReceiptLabels {
     this.slipSubtotal = 'Общая сумма:',
     this.slipTotal = 'ИТОГО:',
     this.discountLabel = 'Скидка:',
+    this.markupLabel = 'Наценка:',
     this.paymentLabel = 'Оплата:',
     this.changeLabel = 'Сдача:',
     this.owedLabel = 'Долг:',
@@ -117,6 +118,10 @@ class ReceiptLabels {
 
   /// Discount label on a sales slip.
   final String discountLabel;
+
+  /// Markup label on a sales slip, used for an item's markup row and the
+  /// markup row of the totals (a negative `discountPct` is a markup).
+  final String markupLabel;
 
   /// Label before the payment method.
   final String paymentLabel;

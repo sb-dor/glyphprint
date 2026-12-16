@@ -45,4 +45,8 @@ class ReceiptItem {
 
   /// Whether a positive discount applies.
   bool get hasDiscount => discountPct != null && discountPct! > 0;
+
+  /// Whether a markup applies: a negative [discountPct] raises the line
+  /// amount instead of lowering it.
+  bool get hasMarkup => discountPct != null && discountPct! < 0;
 }

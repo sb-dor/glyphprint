@@ -576,18 +576,117 @@ void main() {
     expect(t0, contains('ИТОГО:${' ' * 31}-90,00 сом.'));
   });
 
-  test('a negative discountPct is a markup and prints no discount row', () {
-    const markup = ReceiptItem(
-      id: '1',
-      label: 'Срочный заказ',
-      unit: 'шт',
-      price: 100,
-      qty: 1,
-      discountPct: -10,
-    );
-    final t0 = texts(build(receipt(items: const [markup])));
+  const markupItem = ReceiptItem(
+    id: '1',
+    label: 'Срочный заказ',
+    unit: 'шт',
+    price: 100,
+    qty: 1,
+    discountPct: -10,
+  );
+
+  /// The rows from the first item up to (not including) the payment row.
+  List<String> itemsAndTotals(List<PrintRow> rows) {
+    final all = rows.map(d).toList();
+    final from = all.indexWhere((r) => r.startsWith('1. '));
+    final to = all.indexWhere((r) => r.startsWith('Оплата:'));
+    return all.sublist(from < 0 ? 0 : from, to < 0 ? all.length : to);
+  }
+
+  test('a negative discountPct is a markup row, not a discount row', () {
+    final t0 = texts(build(receipt(items: const [markupItem])));
     expect(t0.any((s) => s.contains('Скидка')), isFalse);
     expect(t0, contains('ИТОГО:${' ' * 31}110,00 сом.'));
+  });
+
+  test('a marked-up item on 80 mm: item markup row and totals row', () {
+    final rows = itemsAndTotals(
+      build(receipt(items: const [markupItem], paymentMethod: 'наличными')),
+    );
+    final sep = t('-' * 48);
+    expect(rows, [
+      t('1. Срочный заказ'),
+      // 3 + 13 + 21 + 11 = 48
+      t('   1 шт x 100,00${' ' * 21}100,00 сом.'),
+      // 3 + 12 + 22 + 11 = 48
+      t('   Наценка: 10%${' ' * 22}+10,00 сом.'),
+      sep,
+      // 12 + 25 + 11 = 48
+      t('Общая сумма:${' ' * 25}100,00 сом.'),
+      // 8 + 29 + 11 = 48
+      t('Наценка:${' ' * 29}+10,00 сом.'),
+      t('ИТОГО:${' ' * 31}110,00 сом.', bold: true, hs: 2),
+    ]);
+  });
+
+  test('a marked-up item on 58 mm: item markup row and totals row', () {
+    final rows = itemsAndTotals(
+      build(
+        receipt(items: const [markupItem], paymentMethod: 'наличными'),
+        PaperWidth.mm58,
+      ),
+    );
+    final sep = t('-' * 32);
+    expect(rows, [
+      t('1. Срочный заказ'),
+      // 3 + 13 + 5 + 11 = 32
+      t('   1 шт x 100,00${' ' * 5}100,00 сом.'),
+      // 3 + 12 + 6 + 11 = 32
+      t('   Наценка: 10%${' ' * 6}+10,00 сом.'),
+      sep,
+      t('Общая сумма:${' ' * 9}100,00 сом.'),
+      t('Наценка:${' ' * 13}+10,00 сом.'),
+      t('ИТОГО:${' ' * 15}110,00 сом.', bold: true, hs: 2),
+    ]);
+  });
+
+  test('markup and discount together add up in the totals', () {
+    const discounted = ReceiptItem(
+      id: '2',
+      label: 'Товар',
+      unit: 'шт',
+      price: 50,
+      qty: 2,
+      discountPct: 20,
+    );
+    final t0 = texts(build(receipt(items: const [markupItem, discounted])));
+    // 100 + 100 - 20 + 10 = 190
+    expect(t0, contains('Общая сумма:${' ' * 25}200,00 сом.'));
+    expect(t0, contains('Скидка:${' ' * 30}-20,00 сом.'));
+    expect(t0, contains('Наценка:${' ' * 29}+10,00 сом.'));
+    expect(t0, contains('ИТОГО:${' ' * 31}190,00 сом.'));
+  });
+
+  test('a returned marked-up item prints a single minus sign, no plus', () {
+    const back = ReceiptItem(
+      id: '1',
+      label: 'Возврат',
+      unit: 'шт',
+      price: 100,
+      qty: -1,
+      discountPct: -10,
+    );
+    final t0 = texts(build(receipt(items: const [back])));
+    expect(t0, contains('   Наценка: 10%${' ' * 22}-10,00 сом.'));
+    expect(t0, contains('Наценка:${' ' * 29}-10,00 сом.'));
+    expect(t0, contains('ИТОГО:${' ' * 30}-110,00 сом.'));
+  });
+
+  test('a custom markupLabel is used in both places', () {
+    final t0 = texts(
+      build(
+        receipt(items: const [markupItem]),
+        PaperWidth.mm80,
+        const ReceiptLabels(currency: 'сом.', markupLabel: 'Ustama:'),
+      ),
+    );
+    expect(t0.where((s) => s.contains('Ustama:')), hasLength(2));
+    expect(t0.any((s) => s.contains('Наценка')), isFalse);
+  });
+
+  test('no markup row appears without a markup', () {
+    final t0 = texts(build(full()));
+    expect(t0.any((s) => s.contains('Наценка')), isFalse);
   });
 
   test('a short name is capped at scale 3', () {

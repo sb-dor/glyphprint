@@ -62,9 +62,12 @@ import 'slip_helpers.dart';
 /// Each item's quantity row shows the amount before discount (quantity
 /// times price), and a discount line follows when one applies, so the item
 /// amounts add up to the subtotal row. A negative [ReceiptItem.discountPct]
-/// is a markup: it is part of the line amount and the total and prints no
-/// discount row. Returns (negative quantities) print their amounts with a
-/// single minus sign. The customer line prints
+/// is a markup: its quantity row is followed by a
+/// [ReceiptLabels.markupLabel] row with the percentage and a signed amount
+/// (`Наценка: 10%      +10,00 сом.`), and when any item has a markup the
+/// totals block gets a markup row after the discount row, so the subtotal,
+/// discount, markup and total rows add up. Returns (negative quantities)
+/// print their amounts with a single minus sign. The customer line prints
 /// [Receipt.customerName], or [Receipt.customerCode] when there is no name.
 ///
 /// The QR code is printed only for a valid http/https link of at most 256
@@ -184,18 +187,37 @@ class SlipLayout implements ReceiptLayout {
         out.add(PrintRow('$indent$line'));
       }
     }
+    if (item.hasMarkup) {
+      final rows = justifyRows(
+        '${labels.markupLabel} ${formatQty(-item.discountPct!)}%',
+        _signed(-item.lineDiscount, labels),
+        width,
+      );
+      for (final line in rows) {
+        out.add(PrintRow('$indent$line'));
+      }
+    }
   }
 
   void _writeTotals(_Rows out, Receipt receipt, ReceiptLabels labels) {
     out.amount(labels.slipSubtotal, _money(receipt.subtotal, labels));
-    // Only real discounts: a negative discountPct is a markup, already in
-    // the line amount and the total, and prints no discount row.
+    // Discounts and markups are summed apart, so the rows add up:
+    // subtotal - discount + markup = total.
     var discount = 0.0;
+    var markup = 0.0;
+    var anyMarkup = false;
     for (final item in receipt.items) {
       if (item.hasDiscount) discount += item.lineDiscount;
+      if (item.hasMarkup) {
+        markup -= item.lineDiscount;
+        anyMarkup = true;
+      }
     }
     if (discount != 0) {
       out.amount(labels.discountLabel, _money(-discount, labels));
+    }
+    if (anyMarkup) {
+      out.amount(labels.markupLabel, _signed(markup, labels));
     }
     out
       ..amount(
@@ -255,6 +277,10 @@ class SlipLayout implements ReceiptLayout {
   }
 
   static const _qrMarginDots = 8;
+
+  /// [v] with an explicit plus sign when it is not negative.
+  String _signed(double v, ReceiptLabels labels) =>
+      v < 0 ? _money(v, labels) : '+${_money(v, labels)}';
 
   String _money(double v, ReceiptLabels labels) =>
       '${formatMoney(v)} ${labels.currency}';

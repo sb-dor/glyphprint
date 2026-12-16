@@ -9,6 +9,9 @@ Sales slip.
   contacts, QR code and a thank-you line. Long text is word-wrapped by the
   layout (never cut mid-word), and the shop name falls back to
   `Receipt.storeName` when the shop profile has no name.
+- Items with a negative `discountPct` (a markup) print a `Наценка:` row with
+  the percentage and a `+` amount, and the totals get a symmetric markup row;
+  `ReceiptLabels.markupLabel`, `ReceiptItem.hasMarkup`.
 - `ShopProfile` and new optional `Receipt`, `ReceiptItem` and `ReceiptLabels`
   fields; existing receipts and goldens are unchanged.
 - Image rows: `PrintRow.image`, `Bitmap.fromRgba`, `Bitmap.fromLuma`,
