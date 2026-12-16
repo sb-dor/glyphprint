@@ -887,5 +887,23 @@ void main() {
       expect(() => formatMoney(double.infinity), throwsArgumentError);
       expect(() => formatMoney(double.negativeInfinity), throwsArgumentError);
     });
+
+    test('1e15 and above throw with a clear message, below prints', () {
+      expect(formatMoney(999999999999999), '999999999999999,00');
+      expect(formatMoney(-999999999999999), '-999999999999999,00');
+      for (final v in [1e15, -1e15, 1e21, -1e21, 1e300]) {
+        expect(
+          () => formatMoney(v),
+          throwsA(
+            isA<ArgumentError>().having(
+              (e) => e.toString(),
+              'message',
+              contains('1e15'),
+            ),
+          ),
+          reason: '$v',
+        );
+      }
+    });
   });
 }

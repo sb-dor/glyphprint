@@ -40,10 +40,19 @@ String formatAmount(double v) {
 /// `135.0` → `135,00`, `20.9` → `20,90`.
 ///
 /// Prints `0,00` for `-0.0` and for negative values that round to zero.
-/// Throws [ArgumentError] when [v] is NaN or infinite.
+/// Throws [ArgumentError] when [v] is NaN or infinite, or when its absolute
+/// value is 1e15 or more (beyond that `toStringAsFixed` loses cents, and from
+/// 1e21 it switches to exponent notation).
 String formatMoney(double v) {
   if (!v.isFinite) {
     throw ArgumentError.value(v, 'v', 'Amount must be finite');
+  }
+  if (v.abs() >= 1e15) {
+    throw ArgumentError.value(
+      v,
+      'v',
+      'Amount must be below 1e15 in absolute value',
+    );
   }
   final s = v.toStringAsFixed(2).replaceFirst('.', ',');
   return s == '-0,00' ? '0,00' : s;
