@@ -2,6 +2,7 @@
 .packages
 build/
 pubspec.lock
+!adapters/pubspec.lock
 coverage/
 .DS_Store
 .superpowers/

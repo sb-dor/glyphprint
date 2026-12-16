@@ -4,16 +4,16 @@ publish_to: none
 version: 0.0.1
 
 environment:
-  sdk: ^3.5.0
-  flutter: ">=3.24.0"
+  sdk: ^3.10.0
+  flutter: ">=3.38.0"
 
 dependencies:
   flutter:
     sdk: flutter
   glyphprint:
     path: ..
-  flutter_blue_plus: ^2.3.17
-  print_bluetooth_thermal: ^1.2.5
+  flutter_blue_plus: 2.3.17
+  print_bluetooth_thermal: 1.2.5
 
 dev_dependencies:
   flutter_test:
