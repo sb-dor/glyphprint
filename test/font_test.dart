@@ -85,6 +85,33 @@ void main() {
     });
   }
 
+  group('European Latin', () {
+    const samples = {
+      'en': '£ © ® ™',
+      'es': '¿¡ñÑáéíóúÁÉÍÓÚüÜ',
+      'fr': 'àâæçéèêëîïôœùûüÿŒÆ«»‹›',
+      'de': 'äöüÄÖÜßẞ',
+      'pt': 'ãõÃÕâêôáàéíóúç',
+      'it': 'àèéìíîòóùú',
+      'tr': 'çÇğĞıİöÖşŞüÜ₺',
+      'pl': 'ąĄćĆęĘłŁńŃóÓśŚźŹżŻ',
+      'nl': 'ĳëïöüé',
+      'cs/sk/hu/ro': 'čďěňřšťůžĺľŕőűăâîșțȘȚ',
+      'baltic/north': 'āēīūģķļņėįųåøÅØ',
+    };
+    samples.forEach((lang, text) {
+      test('both weights cover $lang', () {
+        for (final font in [BitmapFont.regular, BitmapFont.bold]) {
+          final missing = [
+            for (final r in text.runes)
+              if (!font.supports(r)) '${String.fromCharCode(r)} ${_hex(r)}',
+          ];
+          expect(missing, isEmpty);
+        }
+      });
+    });
+  });
+
   test('regular and bold Cyrillic A differ', () {
     expect(
       BitmapFont.regular.glyph(0x0410),

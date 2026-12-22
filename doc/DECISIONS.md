@@ -113,6 +113,13 @@ paid commercial licence for any for-profit use and may send build-time licence
 telemetry, so the adapter makes the app owner pass the `License` explicitly.
 Nothing has been run on real hardware yet. Status: accepted.
 
+**G-Q. Letter sets (2026-12-22).** European Latin is part of the bundled font:
+it is small (about 35 KB of source per weight in total) and needs no setup.
+Greek is a separate pair of constants (`BitmapFont.greekRegular` /
+`greekBold`) joined with `FallbackFont`; unused constants are tree-shaken, so
+no build flags or extra packages are needed. `₺` and `ẞ` are hand-drawn.
+Status: accepted.
+
 **Provenance of the slip layout.** The slip layout is written from a
 photographed receipt and from public standards (ISO/IEC 18004 for QR). No
 other printing library's source was read to copy its structure or names;
