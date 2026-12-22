@@ -10,6 +10,13 @@ import 'dart:typed_data';
 
 import 'package:glyphprint/glyphprint.dart';
 
+import 'src/settings_page.dart';
+
+/// Printable ASCII without spaces: what an HTTP header can carry.
+final RegExp _validSecret = RegExp(r'^[\x21-\x7E]{24,}$');
+
+final RegExp _validHost = RegExp(r'^[a-zA-Z0-9.\-_]+$');
+
 /// Where a printer is on the network.
 class PrinterAddress {
   /// Creates an address.
@@ -19,7 +26,9 @@ class PrinterAddress {
   factory PrinterAddress.parse(String text) {
     final parts = text.split(':');
     final port = parts.length == 2 ? int.tryParse(parts[1]) : 9100;
-    if (parts.length > 2 || parts[0].isEmpty || !_validPort(port)) {
+    if (parts.length > 2 ||
+        !_validHost.hasMatch(parts[0]) ||
+        !_validPort(port)) {
       throw FormatException('Bad printer address "$text", use host:port');
     }
     return PrinterAddress(parts[0], port!);
@@ -30,6 +39,9 @@ class PrinterAddress {
 
   /// TCP port.
   final int port;
+
+  @override
+  String toString() => '$host:$port';
 }
 
 bool _validPort(int? port) => port != null && port > 0 && port < 65536;
@@ -42,6 +54,7 @@ class BridgeConfig {
     required this.origins,
     required this.printers,
     this.port = 9180,
+    this.adminKey = '',
     this.maxJobBytes = 4 * 1024 * 1024,
     this.maxQueueWait = const Duration(seconds: 15),
     this.sendTimeout = const Duration(seconds: 30),
@@ -50,8 +63,11 @@ class BridgeConfig {
   /// Validates decoded JSON. Throws [FormatException] with what to fix.
   factory BridgeConfig.fromJson(Map<String, Object?> json) {
     final token = json['token'];
-    if (token is! String || token.length < 24) {
-      throw const FormatException('"token" must be at least 24 characters');
+    if (token is! String || !_validSecret.hasMatch(token)) {
+      throw const FormatException(
+        '"token" must be at least 24 Latin letters, digits or symbols, '
+        'without spaces',
+      );
     }
     final port = json['port'] ?? 9180;
     if (port is! int || !_validPort(port)) {
@@ -77,8 +93,23 @@ class BridgeConfig {
     if (printers is! Map<String, Object?> || printers.isEmpty) {
       throw const FormatException('"printers" must name at least one printer');
     }
+    for (final name in printers.keys) {
+      // "." and ".." would be folded away from the request path.
+      if (name.trim().isEmpty || name == '.' || name == '..') {
+        throw FormatException('Bad printer name "$name"');
+      }
+    }
+    final adminKey = json['adminKey'] ?? '';
+    if (adminKey is! String ||
+        (adminKey.isNotEmpty && !_validSecret.hasMatch(adminKey)) ||
+        adminKey == token) {
+      throw const FormatException(
+        '"adminKey" must be at least 24 characters and differ from "token"',
+      );
+    }
     return BridgeConfig(
       token: token,
+      adminKey: adminKey,
       port: port,
       origins: origins.cast<String>().toSet(),
       printers: {
@@ -87,6 +118,20 @@ class BridgeConfig {
       },
     );
   }
+
+  /// The same settings as the JSON of `bridge.json`.
+  Map<String, Object?> toJson() => {
+    'port': port,
+    'token': token,
+    if (adminKey.isNotEmpty) 'adminKey': adminKey,
+    'origins': origins.toList(),
+    'printers': {
+      for (final entry in printers.entries) entry.key: '${entry.value}',
+    },
+  };
+
+  /// Secret that opens the settings page; empty turns the page off.
+  final String adminKey;
 
   /// Secret the web app must send.
   final String token;
@@ -118,6 +163,15 @@ String generateToken() {
   return base64Url.encode(List.generate(32, (_) => random.nextInt(256)));
 }
 
+/// The settings written on the first run, with new random secrets.
+Map<String, Object?> defaultConfig() => {
+  'port': 9180,
+  'token': generateToken(),
+  'adminKey': generateToken(),
+  'origins': ['http://localhost:8080'],
+  'printers': {'front': '192.168.1.50:9100'},
+};
+
 /// `Host` header values that mean "this computer" for a bridge on [port].
 Set<String> allowedHosts(int port) => {
   for (final host in ['127.0.0.1', 'localhost', '[::1]']) ...[
@@ -132,22 +186,28 @@ Set<String> allowedHosts(int port) => {
 /// It listens on the loopback address only, so just programs on this computer
 /// can reach it. Web pages on it are limited by the origin list and the token.
 class BridgeServer {
-  BridgeServer._(this.config, this._server, this._log) {
+  BridgeServer._(this._config, this._server, this._log, this._onSave) {
     _server.listen((request) => unawaited(_serve(request)));
   }
 
-  /// Binds the port and starts serving.
+  /// Binds the port and starts serving. The settings page is served only when
+  /// [onSave], which stores changed settings, and an admin key are given.
   static Future<BridgeServer> start(
     BridgeConfig config, {
     void Function(String line)? log,
+    Future<void> Function(Map<String, Object?> json)? onSave,
   }) async => BridgeServer._(
     config,
     await HttpServer.bind(InternetAddress.loopbackIPv4, config.port),
     log ?? (_) {},
+    onSave,
   );
 
   /// The settings in use.
-  final BridgeConfig config;
+  BridgeConfig get config => _config;
+  BridgeConfig _config;
+
+  final Future<void> Function(Map<String, Object?>)? _onSave;
 
   final HttpServer _server;
   final void Function(String) _log;
@@ -188,6 +248,10 @@ class BridgeServer {
     }
 
     final origin = request.headers.value('origin');
+    final segments = request.uri.pathSegments;
+    if (segments.isNotEmpty && segments.first == 'settings') {
+      return _settings(request, segments.sublist(1), origin);
+    }
     if (origin != null) {
       if (!config.origins.contains(origin)) {
         _log('refused origin $origin; add it to "origins" if it is yours');
@@ -226,12 +290,21 @@ class BridgeServer {
       return _reply(response, HttpStatus.notFound, {'error': 'notFound'});
     }
 
-    final body = await _readBody(request);
+    final body = await _readBody(request, config.maxJobBytes);
     if (body == null) {
       return _reply(response, HttpStatus.requestEntityTooLarge, {
         'error': 'sendFailed',
       });
     }
+    return _printAndReply(response, path[1], printer, body);
+  }
+
+  Future<int> _printAndReply(
+    HttpResponse response,
+    String name,
+    PrinterAddress printer,
+    Uint8List body,
+  ) async {
     try {
       if (!await _print(printer, body)) {
         return await _reply(response, HttpStatus.serviceUnavailable, {
@@ -239,22 +312,152 @@ class BridgeServer {
         });
       }
     } on PrinterTransportException catch (e) {
-      _log('printer ${path[1]}: $e');
+      _log('printer $name: $e');
       return _reply(response, HttpStatus.badGateway, {'error': e.failure.name});
     }
     return _reply(response, HttpStatus.ok, {'ok': true});
   }
 
-  /// The body, or null if it is over the limit.
-  Future<Uint8List?> _readBody(HttpRequest request) async {
+  /// The settings page and its API. Only the page itself may call them, with
+  /// the admin key; no CORS header is ever sent.
+  Future<int> _settings(
+    HttpRequest request,
+    List<String> path,
+    String? origin,
+  ) async {
+    final response = request.response;
+    final save = _onSave;
+    if (save == null || config.adminKey.isEmpty) {
+      return _refuse(request, HttpStatus.notFound, 'notFound');
+    }
+    if (origin != null &&
+        !allowedHosts(port).any((host) => origin == 'http://$host')) {
+      return _refuse(request, HttpStatus.forbidden, 'origin');
+    }
+    response.headers
+      ..set('cache-control', 'no-store')
+      ..set('x-content-type-options', 'nosniff')
+      ..set('x-frame-options', 'DENY')
+      ..set('referrer-policy', 'no-referrer');
+
+    if (request.method == 'GET' && path.isEmpty) {
+      response.headers
+        ..contentType = ContentType.html
+        ..set(
+          'content-security-policy',
+          "default-src 'none'; style-src 'unsafe-inline'; "
+              "script-src 'unsafe-inline'; connect-src 'self'; "
+              "frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        );
+      response.write(settingsPage);
+      await response.close();
+      return HttpStatus.ok;
+    }
+
+    final auth = request.headers.value(HttpHeaders.authorizationHeader);
+    if (!_sameSecret(auth ?? '', 'Bearer ${config.adminKey}')) {
+      return _refuse(request, HttpStatus.unauthorized, 'token');
+    }
+
+    if (path.length == 1 && path[0] == 'config') {
+      if (request.method == 'GET') {
+        return _reply(response, HttpStatus.ok, {
+          ...config.toJson()..remove('adminKey'),
+          'revision': _revision,
+        });
+      }
+      if (request.method == 'PUT') return _save(request, save);
+    }
+    if (request.method == 'POST' && path.length == 2 && path[0] == 'test') {
+      final printer = config.printers[path[1]];
+      if (printer != null) {
+        return _printAndReply(response, path[1], printer, _testSlip(path[1]));
+      }
+    }
+    return _refuse(request, HttpStatus.notFound, 'notFound');
+  }
+
+  /// Changes with every change of the settings.
+  String get _revision => '${jsonEncode(config.toJson()).hashCode}';
+
+  Future<int> _save(
+    HttpRequest request,
+    Future<void> Function(Map<String, Object?>) save,
+  ) async {
+    final response = request.response;
+    if (request.headers.contentType?.mimeType != ContentType.json.mimeType) {
+      return _refuse(request, HttpStatus.unsupportedMediaType, 'contentType');
+    }
+    final body = await _readBody(request, 64 * 1024);
+    final BridgeConfig next;
+    try {
+      final json = body == null ? null : jsonDecode(utf8.decode(body));
+      if (json is! Map<String, Object?>) {
+        throw const FormatException('Expected a JSON object');
+      }
+      // Another tab or an earlier visit must not undo newer changes.
+      if (json['revision'] != _revision) {
+        return await _reply(response, HttpStatus.conflict, {'error': 'stale'});
+      }
+      next = BridgeConfig.fromJson({...json, 'adminKey': config.adminKey});
+    } on FormatException catch (e) {
+      return _reply(response, HttpStatus.badRequest, {
+        'error': 'config',
+        'message': e.message,
+      });
+    }
+    try {
+      await save(next.toJson());
+    } on FileSystemException catch (e) {
+      _log('cannot save settings: $e');
+      return _reply(response, HttpStatus.internalServerError, {
+        'error': 'save',
+        'message': e.message,
+      });
+    }
+    _config = BridgeConfig(
+      token: next.token,
+      adminKey: next.adminKey,
+      origins: next.origins,
+      printers: next.printers,
+      port: next.port,
+      maxJobBytes: config.maxJobBytes,
+      maxQueueWait: config.maxQueueWait,
+      sendTimeout: config.sendTimeout,
+    );
+    _log('settings saved');
+    // Port 0 means "any", so there is nothing to move to.
+    return _reply(response, HttpStatus.ok, {
+      'ok': true,
+      'restartNeeded': next.port != 0 && next.port != port,
+      'revision': _revision,
+    });
+  }
+
+  Uint8List _testSlip(String name) {
+    final bitmap = RowRenderer(paper: PaperWidth.mm58).render([
+      const PrintRow('glyphprint bridge', bold: true, align: RowAlign.center),
+      const PrintRow('Проверка печати', align: RowAlign.center),
+      PrintRow(name, align: RowAlign.center),
+    ]);
+    return (BytesBuilder()
+          ..add(EscPos.initialize)
+          ..add(EscPos.rasterBands(bitmap))
+          ..add(EscPos.feed(4))
+          ..add(EscPos.cut))
+        .takeBytes();
+  }
+
+  /// The body, or null if it is over [limit].
+  Future<Uint8List?> _readBody(HttpRequest request, int limit) async {
     final body = BytesBuilder(copy: false);
-    var tooLarge = request.contentLength > config.maxJobBytes;
+    var tooLarge = request.contentLength > limit;
     // The rest of an oversized body is read and dropped, so that the client
     // gets the answer instead of a broken connection.
     await for (final chunk in request.timeout(const Duration(seconds: 30))) {
       if (tooLarge) continue;
       body.add(chunk);
-      tooLarge = body.length > config.maxJobBytes;
+      tooLarge = body.length > limit;
     }
     return tooLarge ? null : body.takeBytes();
   }
