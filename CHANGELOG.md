@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-22
 
+- Printing from web apps: a local bridge and `BridgeTransport`, in the
+  repository's `bridge/` folder (not part of the pub.dev package).
+- `TcpTransport.disconnect` no longer leaves a socket open when the printer
+  never closes its side; it waits up to a second and drops it.
 - European Latin in the built-in font (Latin-1, Latin Extended-A, Romanian
   comma-below letters, `₺`, `ẞ`): 447 glyphs per weight.
 - Modern Greek as an optional set: `BitmapFont.greekRegular` / `greekBold`,
