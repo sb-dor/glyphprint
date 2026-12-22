@@ -25,8 +25,23 @@ final Set<int> requiredRunes = {
   ..._runes('ƏəĞğİıŞşÇçÖöÜü'),
   // Ukrainian and Belarusian.
   ..._runes('ЄєЇїІіЎўҐґ'),
-  // Currency: tenge, manat, ruble, hryvnia, euro.
-  ..._runes('₸₼₽₴€'),
+  // Currency: tenge, manat, ruble, hryvnia, euro, lira.
+  ..._runes('₸₼₽₴€₺'),
+  // European Latin: Latin-1 (Western Europe) and Latin Extended-A (Central
+  // Europe, Turkish, Baltic).
+  for (var r = 0x00A0; r <= 0x017F; r++) r,
+  // Romanian comma-below letters, capital sharp s, single angle quotes, ™.
+  ..._runes('ȘșȚțẞ‹›™'),
+};
+
+/// Code points of the optional Greek set (modern, monotonic Greek), in both
+/// weights. Kept out of [requiredRunes] so apps that do not use it do not
+/// carry it.
+final Set<int> greekRunes = {
+  for (var r = 0x0384; r <= 0x038A; r++) r,
+  0x038C,
+  for (var r = 0x038E; r <= 0x03A1; r++) r,
+  for (var r = 0x03A3; r <= 0x03CE; r++) r,
 };
 
 Iterable<int> _runes(String s) => s.runes;

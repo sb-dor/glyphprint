@@ -86,7 +86,7 @@ class RowRenderer {
   static bool _isSpace(int r) => r == 0x09 || r == 0x00A0 || r == 0x202F;
 
   static bool _isZeroWidth(int r) =>
-      (r >= 0x200B && r <= 0x200F) || r == 0xFEFF;
+      r == 0x00AD || (r >= 0x200B && r <= 0x200F) || r == 0xFEFF;
 }
 
 class _Line {

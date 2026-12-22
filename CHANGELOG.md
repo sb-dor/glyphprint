@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- European Latin in the built-in font (Latin-1, Latin Extended-A, Romanian
+  comma-below letters, `₺`, `ẞ`): 447 glyphs per weight.
+- Modern Greek as an optional set: `BitmapFont.greekRegular` / `greekBold`,
+  joined with the new `FallbackFont`.
+- A soft hyphen (U+00AD) is not printed.
+
 ## 0.1.2 - 2026-12-22
 
 - Example and preview tool: Tajik receipt and sales slip (`--lang tg`) with

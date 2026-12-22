@@ -5,12 +5,32 @@ description: Covered letters, ReceiptLabels, custom fonts and licences.
 
 ## Covered languages
 
-The built-in font has 229 glyphs per weight. It covers Russian, Uzbek
-(Cyrillic and Latin with `ʻ ʼ`), Kazakh, Tajik, Kyrgyz, Azerbaijani and the
-Ukrainian and Belarusian letters, plus `₸ ₼ ₽ ₴`.
+The built-in font has 447 glyphs per weight and covers:
 
-Not covered: Arabic-script languages and Devanagari (no complex shaping),
-Armenian and Georgian.
+- Russian, Ukrainian, Belarusian, Kazakh, Kyrgyz, Tajik, Uzbek (Cyrillic and
+  Latin with `ʻ ʼ`) and Azerbaijani;
+- European Latin (Latin-1 and Latin Extended-A, plus Romanian `ș ț`): English,
+  Spanish, French, German, Portuguese, Italian, Dutch, Polish, Czech,
+  Romanian, Turkish and others;
+- currency signs `$ € £ ¥ ₸ ₼ ₽ ₴ ₺`.
+
+## Greek
+
+Modern (monotonic) Greek is a separate set, so an app that does not need it
+does not carry it. Add it with a `FallbackFont`, which takes each letter from
+the first font that has it:
+
+```dart
+final printer = GlyphPrinter(
+  paper: PaperWidth.mm80,
+  regularFont: FallbackFont([BitmapFont.regular, BitmapFont.greekRegular]),
+  boldFont: FallbackFont([BitmapFont.bold, BitmapFont.greekBold]),
+);
+```
+
+Text must be in precomposed form (NFC): combining accents are not composed.
+Not covered: Vietnamese, Arabic-script languages and Devanagari (no complex
+shaping), Armenian and Georgian.
 
 ## Labels
 
@@ -34,7 +54,7 @@ The code is MIT licensed. The font data is derived from Terminus and is under
 the SIL Open Font License 1.1. Because of the Reserved Font Name the shipped
 data is called `GlyphprintFont12x24`. The standard Russian letter forms of
 `в д и й` (and Tajik `ӣ`) come from Terminus's own alternative variants (Terminus
-draws the Bulgarian forms by default). The glyphs `₸ ₼ ₽ ₴`, which Terminus
+draws the Bulgarian forms by default). The glyphs `₸ ₼ ₽ ₴ ₺ ẞ`, which Terminus
 lacks, are drawn by hand.
 
 See [`THIRD_PARTY_LICENSES.md`](https://github.com/sb-dor/glyphprint/blob/main/THIRD_PARTY_LICENSES.md)

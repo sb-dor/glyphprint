@@ -24,7 +24,8 @@
 //   dart run tool/generate_font.dart \
 //     --regular <ter-u24n.bdf> --bold <ter-u24b.bdf> --out lib/src/font/data
 //
-// Keeps only the runes in tool/required_runes.dart. A required rune the BDF
+// Keeps only the runes in tool/required_runes.dart: `requiredRunes` for the
+// bundled font and `greekRunes` for the optional Greek files. A required rune the BDF
 // lacks is taken from tool/glyph_patches.dart; if it has no patch either, the
 // generator lists the missing runes and exits with code 1. A patch for a rune
 // the BDF does have is ignored (the BDF glyph is used) and a note is printed.
@@ -49,6 +50,7 @@ void main(List<String> args) {
     _generate(
       weight: 'regular',
       bdfPath: opts['regular']!,
+      runeSet: requiredRunes,
       patches: regularPatches,
       overrides: regularOverrides,
       outPath: '${opts['out']}/glyphprint_font_12x24_regular.g.dart',
@@ -57,11 +59,25 @@ void main(List<String> args) {
     _generate(
       weight: 'bold',
       bdfPath: opts['bold']!,
+      runeSet: requiredRunes,
       patches: boldPatches,
       overrides: boldOverrides,
       outPath: '${opts['out']}/glyphprint_font_12x24_bold.g.dart',
       constName: 'glyphprintFont12x24BoldBase64',
     ),
+    for (final (weight, bdf, name) in [
+      ('regular', opts['regular']!, 'Regular'),
+      ('bold', opts['bold']!, 'Bold'),
+    ])
+      _generate(
+        weight: weight,
+        bdfPath: bdf,
+        runeSet: greekRunes,
+        patches: const {},
+        overrides: const {},
+        outPath: '${opts['out']}/glyphprint_font_12x24_greek_$weight.g.dart',
+        constName: 'glyphprintFont12x24Greek${name}Base64',
+      ),
   ];
   if (ok.contains(false)) exit(1);
 }
@@ -96,6 +112,7 @@ Never _fail(String message) {
 bool _generate({
   required String weight,
   required String bdfPath,
+  required Set<int> runeSet,
   required Map<int, List<String>> patches,
   required Map<int, List<String>> overrides,
   required String outPath,
@@ -111,7 +128,7 @@ bool _generate({
       _fail('$weight: ${_hex(rune)} has both a patch and an override');
     }
   }
-  for (final rune in requiredRunes) {
+  for (final rune in runeSet) {
     final fromBdf = bdf[rune];
     final patch = patches[rune];
     final override = overrides[rune];
@@ -134,7 +151,7 @@ bool _generate({
   }
   for (final (kind, map) in [('patch', patches), ('override', overrides)]) {
     for (final rune in map.keys) {
-      if (!requiredRunes.contains(rune)) {
+      if (!runeSet.contains(rune)) {
         stdout.writeln(
           'note: $weight: $kind for ${_hex(rune)} is not a required rune; '
           'ignored',

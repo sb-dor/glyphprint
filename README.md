@@ -179,10 +179,29 @@ also settable.
 
 ## Languages and labels
 
-The font has 229 glyphs per weight and covers Russian, Uzbek (Cyrillic and
-Latin with `ʻ ʼ`), Kazakh, Tajik, Kyrgyz, Azerbaijani and the Ukrainian and
-Belarusian letters, plus `₸ ₼ ₽ ₴`. Not covered: Arabic-script languages and
-Devanagari (no complex shaping), Armenian, Georgian.
+The built-in font has 447 glyphs per weight and covers:
+
+- Russian, Ukrainian, Belarusian, Kazakh, Kyrgyz, Tajik, Uzbek (Cyrillic and
+  Latin with `ʻ ʼ`) and Azerbaijani;
+- European Latin (Latin-1 and Latin Extended-A, plus Romanian `ș ț`): English,
+  Spanish, French, German, Portuguese, Italian, Dutch, Polish, Czech,
+  Romanian, Turkish and others;
+- currency signs `$ € £ ¥ ₸ ₼ ₽ ₴ ₺`.
+
+Greek (modern, monotonic) is a separate set, so an app that does not need it
+does not carry it:
+
+```dart
+final printer = GlyphPrinter(
+  paper: PaperWidth.mm80,
+  regularFont: FallbackFont([BitmapFont.regular, BitmapFont.greekRegular]),
+  boldFont: FallbackFont([BitmapFont.bold, BitmapFont.greekBold]),
+);
+```
+
+Text must be in precomposed form (NFC): combining accents are not composed.
+Not covered: Vietnamese, Arabic-script languages and Devanagari (no complex
+shaping), Armenian, Georgian.
 
 Captions come from `ReceiptLabels`. Only `ReceiptLabels.ru` is provided; for
 another language pass your own strings, as in `example/glyphprint_example.dart`:
@@ -231,6 +250,6 @@ font data is derived from Terminus and is under the SIL Open Font License 1.1
 data is called `GlyphprintFont12x24`. The standard Russian letter forms of
 `в д и й` (and Tajik `ӣ`) come from Terminus's own alternative variants `dv1`
 and `ij1` (Terminus draws the Bulgarian forms by default). The glyphs
-`₸ ₼ ₽ ₴`, which Terminus lacks, are drawn by hand.
+`₸ ₼ ₽ ₴ ₺ ẞ`, which Terminus lacks, are drawn by hand.
 
 Design decisions: `doc/DECISIONS.md`.

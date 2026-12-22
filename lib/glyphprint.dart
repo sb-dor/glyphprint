@@ -9,6 +9,7 @@ export 'src/paper_width.dart';
 export 'src/print_row.dart';
 export 'src/escpos/escpos.dart';
 export 'src/font/bitmap_font.dart';
+export 'src/font/fallback_font.dart';
 export 'src/font/glyph_font.dart';
 export 'src/qr/qr_code.dart' show QrCode;
 export 'src/qr/qr_ecc.dart';

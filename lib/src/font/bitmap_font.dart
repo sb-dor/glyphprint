@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'data/glyphprint_font_12x24_bold.g.dart';
+import 'data/glyphprint_font_12x24_greek_bold.g.dart';
+import 'data/glyphprint_font_12x24_greek_regular.g.dart';
 import 'data/glyphprint_font_12x24_regular.g.dart';
 import 'glyph_font.dart';
 
@@ -50,6 +52,17 @@ class BitmapFont implements GlyphFont {
   ///
   /// A modified subset of Terminus 24px bold; see THIRD_PARTY_LICENSES.md.
   static final BitmapFont bold = _decode(glyphprintFont12x24BoldBase64);
+
+  /// Modern Greek letters only, regular weight. Not part of [regular]: add it
+  /// with a `FallbackFont`. An app that never names it does not carry it.
+  static final BitmapFont greekRegular = _decode(
+    glyphprintFont12x24GreekRegularBase64,
+  );
+
+  /// Modern Greek letters only, bold weight; see [greekRegular].
+  static final BitmapFont greekBold = _decode(
+    glyphprintFont12x24GreekBoldBase64,
+  );
 
   @override
   final int cellWidth;
