@@ -41,8 +41,8 @@ void main() {
     expect(bytes.sublist(0, 2), [0x1B, 0x40]);
   });
 
-  test('Kazakh and Uzbek examples render too', () {
-    for (final lang in ['kk', 'uz']) {
+  test('Kazakh, Uzbek and Tajik examples render too', () {
+    for (final lang in ['kk', 'uz', 'tg']) {
       final bytes = buildExampleReceiptBytes(language: lang);
       expect(bytes.sublist(0, 2), [0x1B, 0x40], reason: lang);
     }
@@ -56,7 +56,7 @@ void main() {
 
   test('slip example renders on both papers in every language', () {
     for (final paper in PaperWidth.values) {
-      for (final lang in ['ru', 'kk', 'uz']) {
+      for (final lang in ['ru', 'kk', 'uz', 'tg']) {
         final printer = GlyphPrinter(
           paper: paper,
           layout: const SlipLayout(),
@@ -71,7 +71,7 @@ void main() {
 
   test('every example slip row fits its paper line', () {
     for (final paper in PaperWidth.values) {
-      for (final lang in ['ru', 'kk', 'uz']) {
+      for (final lang in ['ru', 'kk', 'uz', 'tg']) {
         final rows = const SlipLayout().build(
           withMarkups(exampleSlipReceipt(language: lang)),
           paper,
@@ -83,7 +83,12 @@ void main() {
   });
 
   test('every example slip prints its own markup caption', () {
-    const captions = {'ru': 'Наценка:', 'kk': 'Үстеме:', 'uz': 'Ustama:'};
+    const captions = {
+      'ru': 'Наценка:',
+      'kk': 'Үстеме:',
+      'uz': 'Ustama:',
+      'tg': 'Иловапулӣ:',
+    };
     captions.forEach((lang, caption) {
       final rows = const SlipLayout().build(
         withMarkups(exampleSlipReceipt(language: lang)),
@@ -115,8 +120,24 @@ void main() {
     }
   });
 
+  test('Tajik receipts use Tajik captions, not the Russian defaults', () {
+    expect(slipLabels('tg'), same(tajikSlipLabels));
+    final rows = const SlipLayout().build(
+      exampleSlipReceipt(language: 'tg'),
+      PaperWidth.mm80,
+      slipLabels('tg'),
+    );
+    final text = rows.map((r) => r.text).join('\n');
+    expect(text, contains('ЧЕКИ МОЛ'));
+    expect(text, contains('ТАШАККУР БАРОИ ХАРИД!'));
+    for (final ru in ['ТОВАРНЫЙ ЧЕК', 'Продавец:', 'ИТОГО:', 'СПАСИБО']) {
+      expect(text, isNot(contains(ru)), reason: ru);
+    }
+    expect(exampleReceipt(language: 'tg').storeName, 'Мағозаи «Наврӯз»');
+  });
+
   test('every example slip rune is in the bundled fonts', () {
-    for (final lang in ['ru', 'kk', 'uz']) {
+    for (final lang in ['ru', 'kk', 'uz', 'tg']) {
       final rows = const SlipLayout().build(
         withMarkups(exampleSlipReceipt(language: lang)),
         PaperWidth.mm80,

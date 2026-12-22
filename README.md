@@ -12,7 +12,7 @@ code pages. Pure Dart, no runtime dependencies, no Flutter.
 
 The images below are the exact bitmaps the package sends to the printer (one
 dot = one pixel), made with `dart run tool/preview.dart --paper 58|80
---lang ru|kk|uz --out file.pbm`. The sales slip pictures are further down.
+--lang ru|kk|uz|tg --out file.pbm`. The sales slip pictures are further down.
 
 | 80 mm, Russian | 58 mm, Russian |
 |---|---|
@@ -21,6 +21,10 @@ dot = one pixel), made with `dart run tool/preview.dart --paper 58|80
 | 80 mm, Kazakh | 58 mm, Uzbek (Latin) |
 |---|---|
 | ![80 mm receipt in Kazakh](doc/images/receipt-kk-80mm.png) | ![58 mm receipt in Uzbek](doc/images/receipt-uz-58mm.png) |
+
+| 80 mm, Tajik | 58 mm, Tajik |
+|---|---|
+| ![80 mm receipt in Tajik](doc/images/receipt-tg-80mm.png) | ![58 mm receipt in Tajik](doc/images/receipt-tg-58mm.png) |
 
 Also in `doc/images/`: `receipt-kk-58mm.png`, `receipt-uz-80mm.png`.
 
@@ -58,9 +62,9 @@ Future<void> main() async {
 
 Without a printer: `printer.render(receipt)` returns the bytes and
 `printer.renderBitmap(receipt)` the image. `dart run tool/preview.dart
-[--layout standard|slip] [--paper 58|80] [--out file.pbm] [--lang ru|kk|uz]` prints the example
+[--layout standard|slip] [--paper 58|80] [--out file.pbm] [--lang ru|kk|uz|tg]` prints the example
 receipt as text, or writes a PBM image. The runnable version of this example
-(with Kazakh and Uzbek receipts) is `example/glyphprint_example.dart`.
+(with Kazakh, Uzbek and Tajik receipts) is `example/glyphprint_example.dart`.
 
 ## Sales slip: logo, QR, shop profile
 
@@ -100,8 +104,15 @@ final printer = GlyphPrinter(
 |---|---|---|
 | ![80 mm sales slip in Russian](doc/images/slip-ru-80mm.png) | ![58 mm sales slip in Russian](doc/images/slip-ru-58mm.png) | ![58 mm sales slip in Uzbek](doc/images/slip-uz-58mm.png) |
 
+| 80 mm, Tajik | 58 mm, Tajik |
+|---|---|
+| ![80 mm sales slip in Tajik](doc/images/slip-tg-80mm.png) | ![58 mm sales slip in Tajik](doc/images/slip-tg-58mm.png) |
+
+The Tajik captions in the example are a draft and need a native speaker's
+review.
+
 Made with `dart run tool/preview.dart --layout slip --paper 58|80 --lang
-ru|kk|uz --out file.pbm`; the shop and its logo in the example are made up.
+ru|kk|uz|tg --out file.pbm`; the shop and its logo in the example are made up.
 
 - The logo is a `Bitmap`. glyphprint does not decode PNG or JPEG: your app
   decodes the file and passes the pixels, for example

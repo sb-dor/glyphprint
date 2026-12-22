@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Example and preview tool: Tajik receipt and sales slip (`--lang tg`) with
+  draft Tajik captions.
+- Documentation site: https://sb-dor.github.io/glyphprint/
+
 ## 0.1.1 - 2026-12-16
 
 Sales slip.
