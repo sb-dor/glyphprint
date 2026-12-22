@@ -1,7 +1,8 @@
 name: glyphprint
 description: Print receipts in Cyrillic and Central Asian languages on ESC/POS thermal printers by rendering text as raster images. Pure Dart.
-version: 0.1.1
+version: 0.1.2
 repository: https://github.com/sb-dor/glyphprint
+documentation: https://sb-dor.github.io/glyphprint/
 issue_tracker: https://github.com/sb-dor/glyphprint/issues
 topics:
   - thermal-printer

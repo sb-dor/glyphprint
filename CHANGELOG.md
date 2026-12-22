@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 - 2026-12-22
 
 - Example and preview tool: Tajik receipt and sales slip (`--lang tg`) with
   draft Tajik captions.
