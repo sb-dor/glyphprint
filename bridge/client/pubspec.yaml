@@ -1,0 +1,15 @@
+name: glyphprint_bridge_client
+description: PrinterTransport for web apps that prints through the glyphprint bridge.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  glyphprint: ^0.2.0
+  http: ^1.2.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0
