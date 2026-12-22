@@ -1,7 +1,7 @@
 // Renders the example receipt without a printer.
 //
 //   dart run tool/preview.dart [--layout standard|slip] [--paper 58|80]
-//       [--out file.pbm] [--lang ru|kk|uz]
+//       [--out file.pbm] [--lang ru|kk|uz|tg]
 //
 // Without --out the bitmap is printed as text ('#' = ink). With --out a P4
 // PBM file is written; any image viewer or `convert` can open it.
@@ -26,7 +26,7 @@ Uint8List encodePbm(Bitmap bitmap) {
 /// The usage text printed after a [PreviewUsageError].
 const previewUsage =
     'Usage: dart run tool/preview.dart [--layout standard|slip] '
-    '[--paper 58|80] [--out file.pbm] [--lang ru|kk|uz]';
+    '[--paper 58|80] [--out file.pbm] [--lang ru|kk|uz|tg]';
 
 /// A bad command-line argument for the preview tool.
 class PreviewUsageError implements Exception {
@@ -56,7 +56,7 @@ class PreviewArgs {
   /// The paper width.
   final PaperWidth paper;
 
-  /// `ru`, `kk` or `uz`.
+  /// `ru`, `kk`, `uz` or `tg`.
   final String lang;
 
   /// The PBM file to write, or null to print the bitmap as text.
@@ -94,7 +94,7 @@ PreviewArgs parsePreviewArgs(List<String> args) {
         paper = PaperWidth.fromMm(int.parse(v));
       case '--lang':
         final v = value();
-        if (v != 'ru' && v != 'kk' && v != 'uz') {
+        if (v != 'ru' && v != 'kk' && v != 'uz' && v != 'tg') {
           throw PreviewUsageError('Unknown language "$v"');
         }
         lang = v;

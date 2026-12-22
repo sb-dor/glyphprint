@@ -42,6 +42,7 @@ void main() {
       expect(a.lang, 'uz');
       expect(a.out, 'a.pbm');
       expect(parsePreviewArgs(['--lang', 'kk']).lang, 'kk');
+      expect(parsePreviewArgs(['--lang', 'tg']).lang, 'tg');
       expect(parsePreviewArgs(['--paper', '80']).paper, PaperWidth.mm80);
       expect(parsePreviewArgs(['--layout', 'standard']).layout, 'standard');
     });

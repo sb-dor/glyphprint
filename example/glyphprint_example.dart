@@ -38,7 +38,25 @@ const uzbekLabels = ReceiptLabels(
   currency: 'soʻm',
 );
 
-/// A small sample receipt in the given [language] (`ru`, `kk` or `uz`).
+/// Tajik captions, with the currency `сом.`. Illustrative: have a native
+/// speaker check the wording before you use it in production.
+const tajikLabels = ReceiptLabels(
+  date: 'Сана:',
+  name: 'Номгӯй',
+  nameShort: 'Ном',
+  qty: 'Миқдор',
+  price: 'Нарх',
+  sum: 'Маблағ',
+  subtotal: 'ҲАМАГӢ:',
+  discountTotal: 'Маблағи тахфиф:',
+  discount: 'Тахфиф',
+  totalDue: 'БАРОИ ПАРДОХТ:',
+  cash: 'НАҚД:',
+  change: 'БАҚИЯ:',
+  currency: 'сом.',
+);
+
+/// A small sample receipt in the given [language] (`ru`, `kk`, `uz` or `tg`).
 Receipt exampleReceipt({String language = 'ru'}) {
   final (store, items) = switch (language) {
     'kk' => (
@@ -81,6 +99,26 @@ Receipt exampleReceipt({String language = 'ru'}) {
         ),
       ],
     ),
+    'tg' => (
+      'Мағозаи «Наврӯз»',
+      const [
+        ReceiptItem(
+          id: '1',
+          label: 'Ҷуворимакка, хушк',
+          unit: 'кг',
+          price: 12,
+          qty: 2,
+        ),
+        ReceiptItem(
+          id: '2',
+          label: 'Нони гандумӣ',
+          unit: 'дона',
+          price: 5,
+          qty: 3,
+          discountPct: 10,
+        ),
+      ],
+    ),
     _ => (
       'Магазин «Ёлочка»',
       const [
@@ -106,7 +144,7 @@ Receipt exampleReceipt({String language = 'ru'}) {
     storeName: store,
     items: items,
     printedAt: DateTime(2026, 12, 11, 14, 30),
-    cash: 100000,
+    cash: language == 'tg' ? 100 : 100000,
   );
 }
 
@@ -118,6 +156,7 @@ GlyphPrinter examplePrinter({
   final labels = switch (language) {
     'kk' => kazakhLabels,
     'uz' => uzbekLabels,
+    'tg' => tajikLabels,
     _ => ReceiptLabels.ru,
   };
   return GlyphPrinter(paper: paper, labels: labels);
@@ -213,10 +252,49 @@ const kazakhSlipLabels = ReceiptLabels(
   thanks: 'САТЫП АЛҒАНЫҢЫЗҒА РАХМЕТ!',
 );
 
-/// The captions for a sales slip in [language] (`ru`, `kk` or `uz`).
+/// Tajik captions for the sales slip. Illustrative: have a native speaker
+/// check the wording before you use it in production.
+const tajikSlipLabels = ReceiptLabels(
+  date: 'Сана:',
+  name: 'Номгӯй',
+  nameShort: 'Ном',
+  qty: 'Миқдор',
+  price: 'Нарх',
+  sum: 'Маблағ',
+  subtotal: 'ҲАМАГӢ:',
+  discountTotal: 'Маблағи тахфиф:',
+  discount: 'Тахфиф',
+  totalDue: 'БАРОИ ПАРДОХТ:',
+  cash: 'НАҚД:',
+  change: 'БАҚИЯ:',
+  currency: 'сом.',
+  slipTitle: 'ЧЕКИ МОЛ',
+  slipNumberLabel: 'Чек №',
+  timeLabel: 'Вақт:',
+  sellerLabel: 'Фурӯшанда:',
+  customerLabel: 'Мизоҷ:',
+  skuLabel: 'Артикул:',
+  slipSubtotal: 'Маблағи умумӣ:',
+  slipTotal: 'ҲАМАГӢ:',
+  discountLabel: 'Тахфиф:',
+  markupLabel: 'Иловапулӣ:',
+  paymentLabel: 'Пардохт:',
+  changeLabel: 'Бақия:',
+  owedLabel: 'Қарз:',
+  owedUntilLabel: 'Мӯҳлат:',
+  whatsappLabel: 'WhatsApp:',
+  phoneLabel: 'Телефон:',
+  instagramLabel: 'Instagram:',
+  addressLabel: 'Суроға:',
+  contactWith: 'Тамос бо',
+  thanks: 'ТАШАККУР БАРОИ ХАРИД!',
+);
+
+/// The captions for a sales slip in [language] (`ru`, `kk`, `uz` or `tg`).
 ReceiptLabels slipLabels(String language) => switch (language) {
   'kk' => kazakhSlipLabels,
   'uz' => uzbekSlipLabels,
+  'tg' => tajikSlipLabels,
   _ => slipRuLabels,
 };
 
@@ -297,6 +375,45 @@ Receipt exampleSlipReceipt({String language = 'ru'}) {
           phone: '+000 000 00 00 00',
           instagram: '@demo_auto',
           address: 'Қала, Үлгі көшесі, 1',
+          qrLink: link,
+        ),
+      );
+    case 'tg':
+      return Receipt(
+        storeName: 'DEMO.AUTO',
+        printedAt: printedAt,
+        slipNumber: 'ЧК-20261211-000417',
+        seller: 'Фарзона Раҳимова',
+        paymentMethod: 'нақд',
+        items: const [
+          ReceiptItem(
+            id: '1',
+            label: 'Филтри равған',
+            unit: 'дона',
+            price: 2500,
+            qty: 2,
+            sku: 'OF-1042',
+          ),
+          ReceiptItem(
+            id: '2',
+            label: 'Колодкаҳои тормози пеш',
+            unit: 'дона',
+            price: 8900,
+            qty: 1,
+            discountPct: 10,
+          ),
+        ],
+        shop: ShopProfile(
+          name: 'DEMO.AUTO',
+          logo: exampleLogo(),
+          tagline: 'ҚИСМҲОИ ЭҲТИЁТӢ БАРОИ МОШИНҲОИ БОРКАШ',
+          brands: 'Brand-A, Brand-B, Brand-C',
+          topNote: 'Пеш аз насб артикулро санҷед',
+          bottomNote: 'Моли солимро дар давоми 3\u00A0рӯз иваз кардан мумкин',
+          whatsapp: '+000 000 00 00 00',
+          phone: '+000 000 00 00 00',
+          instagram: '@demo_auto',
+          address: 'Шаҳр, кӯчаи Намунавӣ, 1',
           qrLink: link,
         ),
       );
