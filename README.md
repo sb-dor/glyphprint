@@ -145,6 +145,11 @@ interface you implement, or the optional `TcpTransport` (TCP port 9100, not
 available on the web). There is no Bluetooth or USB code and no printer
 discovery.
 
+**Web apps** cannot open TCP sockets. Run the small
+[bridge](https://github.com/sb-dor/glyphprint/tree/main/bridge) on the till
+computer and print with its `BridgeTransport`:
+[how to set it up](https://sb-dor.github.io/glyphprint/printing-from-the-web).
+
 ```dart
 abstract interface class PrinterTransport {
   String get displayName;
