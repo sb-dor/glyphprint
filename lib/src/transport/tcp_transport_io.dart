@@ -111,7 +111,12 @@ class TcpTransport implements PrinterTransport {
     if (socket == null) return;
     try {
       await socket.close();
+      // close() ends only our side. Wait briefly for the printer to end its
+      // side, and drop the socket if it does not.
+      await socket.drain<void>().timeout(const Duration(seconds: 1));
     } catch (_) {
+      // The socket is dropped below either way.
+    } finally {
       socket.destroy();
     }
   }
