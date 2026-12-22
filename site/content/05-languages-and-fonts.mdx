@@ -1,0 +1,42 @@
+---
+title: Languages and fonts
+description: Covered letters, ReceiptLabels, custom fonts and licences.
+---
+
+## Covered languages
+
+The built-in font has 229 glyphs per weight. It covers Russian, Uzbek
+(Cyrillic and Latin with `ʻ ʼ`), Kazakh, Tajik, Kyrgyz, Azerbaijani and the
+Ukrainian and Belarusian letters, plus `₸ ₼ ₽ ₴`.
+
+Not covered: Arabic-script languages and Devanagari (no complex shaping),
+Armenian and Georgian.
+
+## Labels
+
+Captions come from `ReceiptLabels`. Only `ReceiptLabels.ru` is provided for the
+standard receipt, because other translations need a native speaker to check.
+Pass your own strings for another language:
+
+```dart
+GlyphPrinter(labels: const ReceiptLabels(date: 'Sana:', totalDue: 'TOʻLOV UCHUN:'))
+```
+
+## Custom fonts
+
+Pass your own `GlyphFont` as `regularFont` / `boldFont` to `GlyphPrinter`. The
+layouts assume a 12-dot grid (32 or 48 columns), so a font with another cell
+width is not supported yet.
+
+## Fonts and licence
+
+The code is MIT licensed. The font data is derived from Terminus and is under
+the SIL Open Font License 1.1. Because of the Reserved Font Name the shipped
+data is called `GlyphprintFont12x24`. The standard Russian letter forms of
+`в д и й` (and Tajik `ӣ`) come from Terminus's own alternative variants (Terminus
+draws the Bulgarian forms by default). The glyphs `₸ ₼ ₽ ₴`, which Terminus
+lacks, are drawn by hand.
+
+See [`THIRD_PARTY_LICENSES.md`](https://github.com/sb-dor/glyphprint/blob/main/THIRD_PARTY_LICENSES.md)
+and the design decisions in
+[`doc/DECISIONS.md`](https://github.com/sb-dor/glyphprint/blob/main/doc/DECISIONS.md).

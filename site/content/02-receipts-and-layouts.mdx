@@ -1,0 +1,54 @@
+---
+title: Receipts and layouts
+description: Paper widths, StandardLayout, DetailedLayout and the receipt model.
+---
+
+## Paper
+
+| Paper | Dots | Columns |
+| --- | --- | --- |
+| `PaperWidth.mm58` | 384 | 32 |
+| `PaperWidth.mm80` | 576 | 48 |
+
+The cell is 12×24 dots.
+
+## Layouts
+
+Pass one as `layout:` to `GlyphPrinter`.
+
+- `StandardLayout` (default).
+- `DetailedLayout`.
+- `SlipLayout`, the sales slip with logo and QR. See [Sales slip](/sales-slip).
+
+| 80 mm, Russian | 58 mm, Russian |
+| --- | --- |
+| ![80 mm receipt in Russian](./images/receipt-ru-80mm.png) | ![58 mm receipt in Russian](./images/receipt-ru-58mm.png) |
+
+| 80 mm, Kazakh | 58 mm, Uzbek (Latin) |
+| --- | --- |
+| ![80 mm receipt in Kazakh](./images/receipt-kk-80mm.png) | ![58 mm receipt in Uzbek](./images/receipt-uz-58mm.png) |
+
+## Rows
+
+Layouts turn a `Receipt` into `PrintRow`s: text, bold, scale, height scale,
+alignment, spacers and images. A row of your own layout can be an image with
+`PrintRow.image`.
+
+Long text is word-wrapped by the layout, and an amount that does not fit
+beside its label moves to its own row. A last line of one word pulls the
+previous line's last word down with it, so no single word is left alone. A
+no-break space (U+00A0) keeps two words together, for example `3 дней`.
+
+## Totals
+
+Money is computed in whole cents. A negative `discountPct` is a markup and
+prints as its own row.
+
+## Limits
+
+- Two fixed font sizes (regular and bold, plus scale factors for headings).
+- No complex scripts (see [Languages and fonts](/languages-and-fonts)).
+- On 58 mm paper the layouts keep the original column widths (price 6, total 8
+  characters). When a number is wider than its column, the item and total rows
+  shrink their leading indent so the row stays on one line.
+- `DetailedLayout` ignores the customer, message and status fields.

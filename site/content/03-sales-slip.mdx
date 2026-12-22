@@ -1,0 +1,71 @@
+---
+title: Sales slip
+description: SlipLayout with logo, QR code and a shop profile.
+---
+
+`SlipLayout` prints a sales slip: the shop's logo, a big shop name, tagline and
+brands, the slip number, date, time and seller, the items with article
+numbers, totals, payment, notes, contacts, a QR code and a thank-you line.
+Everything is optional; a field you leave out prints nothing, not even its
+label.
+
+```dart
+final slip = Receipt(
+  storeName: 'DEMO.AUTO', // printed only when `shop` has no name
+  printedAt: DateTime(2026, 12, 11, 14, 30),
+  slipNumber: 'ЧК-20261211-000417',
+  seller: 'Иван Петров',
+  paymentMethod: 'наличными',
+  items: const [
+    ReceiptItem(id: '1', label: 'Масляный фильтр', unit: 'шт',
+        price: 2500, qty: 2, sku: 'OF-1042'),
+  ],
+  shop: ShopProfile(
+    name: 'DEMO.AUTO',
+    logo: logo, // a Bitmap
+    tagline: 'ЗАПЧАСТИ ДЛЯ ГРУЗОВЫХ АВТО',
+    phone: '+000 000 00 00 00',
+    qrLink: 'https://example.com/shop',
+  ),
+);
+final printer = GlyphPrinter(
+  paper: PaperWidth.mm58,
+  layout: const SlipLayout(),
+  labels: const ReceiptLabels(currency: 'сом.'),
+);
+```
+
+| 80 mm, Russian | 58 mm, Russian | 58 mm, Uzbek (Latin) |
+| --- | --- | --- |
+| ![80 mm sales slip in Russian](./images/slip-ru-80mm.png) | ![58 mm sales slip in Russian](./images/slip-ru-58mm.png) | ![58 mm sales slip in Uzbek](./images/slip-uz-58mm.png) |
+
+The shop and its logo in the pictures are made up.
+
+## Logo
+
+The logo is a `Bitmap`. glyphprint does not decode PNG or JPEG: your app
+decodes the file and passes the pixels, for example
+`Bitmap.fromRgba(w, h, rgba, maxWidth: 384)` (or `Bitmap.fromLuma`), which
+scales the image down to the paper and reduces it to one bit with
+dithering. An image wider than the paper is scaled down, and an empty or
+all-white one prints nothing.
+
+The big shop name is the 12×24 font scaled up, so it looks blocky. For a smooth
+look put the shop name into the logo image.
+
+## QR code
+
+The QR code is encoded by the package (ISO/IEC 18004, UTF-8 bytes) and printed
+as an ordinary image, so it works on any printer, not only those with a QR
+command. `QrCode.encode(text).toBitmap()` gives it as a `Bitmap` if you want
+one elsewhere.
+
+A `qrLink` is skipped (no QR, no caption) when it is empty, not http(s), has no
+host, is longer than 256 characters, or contains spaces or non-ASCII
+characters. Percent-encode such links first.
+
+## Captions
+
+Slip captions come from `ReceiptLabels` (the `slip...` and `...Label` fields,
+`contactWith` and `thanks`). The defaults are Russian; a Kazakh set,
+`kazakhSlipLabels`, is illustrative and still needs a native speaker's review.
