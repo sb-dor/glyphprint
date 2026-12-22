@@ -16,14 +16,17 @@ Terminus 24px regular (`ter-u24n.bdf`) and bold (`ter-u24b.bdf`) BDF fonts,
 with Terminus's own upstream alternative variants `alt/dv1.diff` (в д) and
 `alt/ij1.diff` (и й ѝ ӣ ӥ) applied, so the standard (Russian) letter forms are
 used instead of the default Bulgarian ones. These variant glyphs are drawn by
-the Terminus author, not by glyphprint. The data is reduced to the runes listed in `tool/required_runes.dart` and re-encoded by
+the Terminus author, not by glyphprint. The data is reduced to the runes listed in `tool/required_runes.dart` (the main font and
+the optional Greek set) and re-encoded by
 `tool/generate_font.dart`, plus hand-drawn glyphs (defined in
-`tool/glyph_patches.dart`). 8 glyphs that Terminus does not contain:
+`tool/glyph_patches.dart`). 12 glyphs that Terminus does not contain:
 
 - U+20B8 TENGE SIGN (₸), regular and bold
 - U+20BC MANAT SIGN (₼), regular and bold
 - U+20BD RUBLE SIGN (₽), regular and bold
 - U+20B4 HRYVNIA SIGN (₴), regular and bold
+- U+20BA TURKISH LIRA SIGN (₺), regular and bold
+- U+1E9E LATIN CAPITAL LETTER SHARP S (ẞ), regular and bold
 
 No Terminus glyph is redrawn. The exact steps from the Terminus 4.49.1 source
 release to the shipped data are in the header of `tool/generate_font.dart`.
