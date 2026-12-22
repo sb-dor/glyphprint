@@ -6,3 +6,5 @@ pubspec.lock
 coverage/
 .DS_Store
 .superpowers/
+bridge/*/pubspec.lock
+bridge/server/bridge.json

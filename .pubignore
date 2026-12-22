@@ -3,3 +3,4 @@ adapters/
 build/
 coverage/
 site/
+bridge/

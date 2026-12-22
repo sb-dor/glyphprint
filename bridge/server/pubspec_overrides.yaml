@@ -1,0 +1,4 @@
+# Used only when working inside this repository.
+dependency_overrides:
+  glyphprint:
+    path: ../..
