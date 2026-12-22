@@ -8,3 +8,4 @@ coverage/
 .superpowers/
 bridge/*/pubspec.lock
 bridge/server/bridge.json
+bridge/server/bridge.json.new

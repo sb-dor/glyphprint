@@ -25,31 +25,33 @@ cd glyphprint/bridge/server && dart pub get
 ```
 
 ```bash
-dart run bin/bridge.dart --init
-```
-
-`--init` writes `bridge.json` with a random token. Edit it:
-
-```json
-{
-  "port": 9180,
-  "token": "generated for you, keep it",
-  "origins": ["https://pos.example.com"],
-  "printers": {
-    "front": "192.168.1.50:9100",
-    "kitchen": "192.168.1.51"
-  }
-}
-```
-
-- `origins`: the addresses your web app is opened from (scheme, host and port,
-  no path). Every other website is refused.
-- `printers`: the names your app uses. The web app cannot send to any other
-  address. The port is 9100 if you leave it out.
-
-```bash
 dart run bin/bridge.dart
 ```
+
+The first run writes `bridge.json` with default values and new random secrets,
+and opens the **settings page** in the browser. Set there:
+
+| Field | Default | What to enter |
+|---|---|---|
+| Printers | `front`, `192.168.1.50`, `9100` | The name your app prints to, and the printer's IP and port. Add as many as you need |
+| Web app addresses | `http://localhost:8080` | Where your web app is opened from: scheme, host and port, no path. Every other website is refused |
+| Token | generated | Copy it into the settings of your web app |
+| Bridge port | `9180` | Change only if it is taken; used after a restart |
+
+**Test** prints a short slip, so you can check the address before using the
+till. Changes apply when you press **Save**. The web app can print only to the
+printers listed here.
+
+Later, open the page again with the link the bridge prints when started in a
+terminal, or run:
+
+```bash
+dart run bin/bridge.dart --settings
+```
+
+The link ends in a secret key that is separate from the print token, so a web
+app that can print cannot change the settings. You can also edit `bridge.json`
+by hand and restart.
 
 To ship it without the SDK, compile one executable on the target system:
 
@@ -112,6 +114,7 @@ does not come out later next to the cashier's retry.
   reach it.
 - A request needs the token, and a browser request must come from an address in
   `origins`.
+- The settings page needs its own key from the link. Keep that link to yourself.
 - The token is visible to whoever can use your web app in that browser. Give it
   to the app as a setting typed in on the till, not as a constant in code that
   anyone can download.
