@@ -30,3 +30,25 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+
+  bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - run: dart pub get
+        working-directory: bridge/client
+      - run: dart analyze --fatal-infos
+        working-directory: bridge/client
+      - run: dart test -p vm
+        working-directory: bridge/client
+      - run: dart test -p chrome
+        working-directory: bridge/client
+      - run: dart pub get
+        working-directory: bridge/server
+      - run: dart analyze --fatal-infos
+        working-directory: bridge/server
+      - run: dart test
+        working-directory: bridge/server

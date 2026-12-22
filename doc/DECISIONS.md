@@ -120,6 +120,13 @@ Greek is a separate pair of constants (`BitmapFont.greekRegular` /
 no build flags or extra packages are needed. `₺` and `ẞ` are hand-drawn.
 Status: accepted.
 
+**G-R. Printing from the web (2026-12-22).** A local bridge (`bridge/server`)
+and a client transport (`bridge/client`), both outside the published package so
+glyphprint keeps zero dependencies. The bridge binds 127.0.0.1 only, needs a
+token, accepts listed web origins, checks `Host` against DNS rebinding and
+prints only to printers named in its config. HTTPS and LAN access are left for
+later. Status: accepted.
+
 **Provenance of the slip layout.** The slip layout is written from a
 photographed receipt and from public standards (ISO/IEC 18004 for QR). No
 other printing library's source was read to copy its structure or names;
