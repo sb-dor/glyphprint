@@ -181,6 +181,36 @@ Set<String> allowedHosts(int port) => {
   ],
 };
 
+/// Reads the settings from [file], writing new ones on the first run. Throws
+/// [FormatException] for a broken file, which is left as it is.
+Future<BridgeConfig> loadConfig(File file) async {
+  if (!file.existsSync()) await writeConfig(file, defaultConfig());
+  var json = jsonDecode(file.readAsStringSync());
+  if (json is! Map<String, Object?>) {
+    throw const FormatException('The config must be a JSON object');
+  }
+  if (json['adminKey'] == null) {
+    // A config from before the settings page.
+    json = {...json, 'adminKey': generateToken()};
+    BridgeConfig.fromJson(json);
+    await writeConfig(file, json);
+  }
+  return BridgeConfig.fromJson(json);
+}
+
+/// Replaces [file] in one step, readable by its owner only.
+Future<void> writeConfig(File file, Map<String, Object?> json) async {
+  file.parent.createSync(recursive: true);
+  final next = File('${file.path}.new');
+  next.writeAsStringSync('', flush: true);
+  if (!Platform.isWindows) Process.runSync('chmod', ['600', next.path]);
+  next.writeAsStringSync(
+    const JsonEncoder.withIndent('  ').convert(json),
+    flush: true,
+  );
+  next.renameSync(file.path);
+}
+
 /// The running bridge.
 ///
 /// It listens on the loopback address only, so just programs on this computer
@@ -219,6 +249,34 @@ class BridgeServer {
 
   /// Actual listening address.
   InternetAddress get address => _server.address;
+
+  /// Replaces the settings without restarting. A changed port takes effect
+  /// only in a new server.
+  void update(BridgeConfig config) => _config = BridgeConfig(
+    token: config.token,
+    adminKey: config.adminKey,
+    origins: config.origins,
+    printers: config.printers,
+    port: config.port,
+    maxJobBytes: config.maxJobBytes,
+    maxQueueWait: config.maxQueueWait,
+    sendTimeout: config.sendTimeout,
+  );
+
+  /// Prints a test slip on the printer called [name], after the jobs already
+  /// queued for it. Throws [PrinterTransportException] if it cannot.
+  Future<void> testPrint(String name) async {
+    final printer = config.printers[name];
+    if (printer == null) {
+      throw ArgumentError.value(name, 'name', 'No such printer');
+    }
+    if (!await _print(printer, _testSlip(name))) {
+      throw const PrinterTransportException(
+        PrinterTransportFailure.sendFailed,
+        cause: 'The printer is busy',
+      );
+    }
+  }
 
   /// Stops serving.
   Future<void> close() => _server.close(force: true);

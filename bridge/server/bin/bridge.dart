@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:glyphprint_bridge/glyphprint_bridge.dart';
@@ -28,25 +27,14 @@ Future<void> main(List<String> args) async {
       exitCode = 73;
       return;
     }
-    await write(file, defaultConfig());
+    await writeConfig(file, defaultConfig());
     stdout.writeln('Wrote ${file.path}.');
     return;
   }
 
   final BridgeConfig config;
   try {
-    if (firstRun) await write(file, defaultConfig());
-    var json = jsonDecode(file.readAsStringSync());
-    if (json is! Map<String, Object?>) {
-      throw const FormatException('The config must be a JSON object');
-    }
-    if (json['adminKey'] == null) {
-      // A config from before the settings page.
-      json = {...json, 'adminKey': generateToken()};
-      BridgeConfig.fromJson(json);
-      await write(file, json);
-    }
-    config = BridgeConfig.fromJson(json);
+    config = await loadConfig(file);
   } on FileSystemException catch (e) {
     stderr.writeln('${file.path}: ${e.message}');
     exitCode = 66;
@@ -63,7 +51,7 @@ Future<void> main(List<String> args) async {
       config,
       log: (line) =>
           stdout.writeln('${DateTime.now().toIso8601String()} $line'),
-      onSave: (json) => write(file, json),
+      onSave: (json) => writeConfig(file, json),
     );
   } on SocketException catch (e) {
     stderr.writeln(
@@ -88,18 +76,6 @@ Future<void> main(List<String> args) async {
         : 'Settings: run with --settings to open the page.',
   );
   if (firstRun || flags.contains('--settings')) await openBrowser(settings);
-}
-
-/// Replaces [file] in one step, readable by its owner only.
-Future<void> write(File file, Map<String, Object?> json) async {
-  final next = File('${file.path}.new');
-  next.writeAsStringSync('', flush: true);
-  if (!Platform.isWindows) Process.runSync('chmod', ['600', next.path]);
-  next.writeAsStringSync(
-    const JsonEncoder.withIndent('  ').convert(json),
-    flush: true,
-  );
-  next.renameSync(file.path);
 }
 
 /// Best effort: the address is printed as well.
