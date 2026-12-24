@@ -52,3 +52,43 @@ jobs:
         working-directory: bridge/server
       - run: dart test
         working-directory: bridge/server
+
+  bridge-app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux
+            output: bridge/app/build/linux/x64/release/bridge.tar.gz
+          - os: macos-latest
+            target: macos
+            output: bridge/app/build/macos/Build/Products/Release/bridge.zip
+          - os: windows-latest
+            target: windows
+            output: bridge/app/build/windows/x64/runner/Release
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: bridge/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - if: matrix.target == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build ${{ matrix.target }} --release
+      # A zip keeps the permissions and links inside the .app.
+      - if: matrix.target == 'macos'
+        run: cd "build/macos/Build/Products/Release" && ditto -c -k --keepParent "Glyphprint Bridge.app" bridge.zip
+      # Uploading loses the executable bit; a tar keeps it.
+      - if: matrix.target == 'linux'
+        run: tar -C build/linux/x64/release -czf build/linux/x64/release/bridge.tar.gz bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glyphprint-bridge-${{ matrix.target }}
+          path: ${{ matrix.output }}

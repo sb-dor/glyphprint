@@ -217,7 +217,11 @@ Future<void> writeConfig(File file, Map<String, Object?> json) async {
 /// can reach it. Web pages on it are limited by the origin list and the token.
 class BridgeServer {
   BridgeServer._(this._config, this._server, this._log, this._onSave) {
-    _server.listen((request) => unawaited(_serve(request)));
+    _server.listen((request) {
+      final handling = _serve(request);
+      _active.add(handling);
+      unawaited(handling.whenComplete(() => _active.remove(handling)));
+    });
   }
 
   /// Binds the port and starts serving. The settings page is served only when
@@ -242,7 +246,11 @@ class BridgeServer {
   final HttpServer _server;
   final void Function(String) _log;
   final Map<String, TcpTransport> _transports = {};
-  final Map<String, Future<void>> _queues = {};
+  final Set<Future<void>> _active = {};
+
+  /// Shared by all servers of the process: after a change of port, jobs of
+  /// the old and the new one still go to a printer one at a time.
+  static final Map<String, Future<void>> _queues = {};
 
   /// Actual listening port.
   int get port => _server.port;
@@ -278,8 +286,16 @@ class BridgeServer {
     }
   }
 
-  /// Stops serving.
-  Future<void> close() => _server.close(force: true);
+  /// Stops taking connections, then waits for the jobs already accepted: a
+  /// print cut off here would look failed and be sent again.
+  Future<void> close() async {
+    await _server.close();
+    await Future.wait([..._active, ..._queues.values]).timeout(
+      config.maxQueueWait + config.sendTimeout,
+      onTimeout: () => const [],
+    );
+    await _server.close(force: true);
+  }
 
   Future<void> _serve(HttpRequest request) async {
     var status = HttpStatus.internalServerError;

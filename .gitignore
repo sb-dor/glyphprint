@@ -7,5 +7,7 @@ coverage/
 .DS_Store
 .superpowers/
 bridge/*/pubspec.lock
+# An application, so its versions are pinned.
+!bridge/app/pubspec.lock
 bridge/server/bridge.json
 bridge/server/bridge.json.new

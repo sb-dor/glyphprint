@@ -54,6 +54,34 @@ void main() {
     expect(await received, greaterThan(100));
   });
 
+  test('close lets the job in progress print and answer', () async {
+    final printer = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(printer.close);
+    var bytes = 0;
+    printer.listen((s) => s.listen((chunk) => bytes += chunk.length));
+    final server = await BridgeServer.start(
+      _config(0, '127.0.0.1:${printer.port}'),
+    );
+    final client = HttpClient();
+    addTearDown(client.close);
+    final request = await client.post('127.0.0.1', server.port, '/print/front');
+    request.headers.set('authorization', 'Bearer ${'a' * 24}');
+    request.contentLength = 6;
+    request.add([1, 2, 3]);
+    await request.flush();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    var closed = false;
+    final closing = server.close().then((_) => closed = true);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(closed, isFalse);
+    request.add([4, 5, 6]);
+    final response = await request.close();
+    expect(response.statusCode, 200);
+    await closing;
+    expect(bytes, 6);
+  });
+
   test('testPrint of an unknown printer fails', () async {
     final server = await BridgeServer.start(_config(0, '127.0.0.1:1'));
     addTearDown(server.close);
