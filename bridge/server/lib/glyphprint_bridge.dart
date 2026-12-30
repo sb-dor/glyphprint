@@ -181,13 +181,47 @@ Set<String> allowedHosts(int port) => {
   ],
 };
 
+/// Reads the settings from [file], writing new ones on the first run. Throws
+/// [FormatException] for a broken file, which is left as it is.
+Future<BridgeConfig> loadConfig(File file) async {
+  if (!file.existsSync()) await writeConfig(file, defaultConfig());
+  var json = jsonDecode(file.readAsStringSync());
+  if (json is! Map<String, Object?>) {
+    throw const FormatException('The config must be a JSON object');
+  }
+  if (json['adminKey'] == null) {
+    // A config from before the settings page.
+    json = {...json, 'adminKey': generateToken()};
+    BridgeConfig.fromJson(json);
+    await writeConfig(file, json);
+  }
+  return BridgeConfig.fromJson(json);
+}
+
+/// Replaces [file] in one step, readable by its owner only.
+Future<void> writeConfig(File file, Map<String, Object?> json) async {
+  file.parent.createSync(recursive: true);
+  final next = File('${file.path}.new');
+  next.writeAsStringSync('', flush: true);
+  if (!Platform.isWindows) Process.runSync('chmod', ['600', next.path]);
+  next.writeAsStringSync(
+    const JsonEncoder.withIndent('  ').convert(json),
+    flush: true,
+  );
+  next.renameSync(file.path);
+}
+
 /// The running bridge.
 ///
 /// It listens on the loopback address only, so just programs on this computer
 /// can reach it. Web pages on it are limited by the origin list and the token.
 class BridgeServer {
   BridgeServer._(this._config, this._server, this._log, this._onSave) {
-    _server.listen((request) => unawaited(_serve(request)));
+    _server.listen((request) {
+      final handling = _serve(request);
+      _active.add(handling);
+      unawaited(handling.whenComplete(() => _active.remove(handling)));
+    });
   }
 
   /// Binds the port and starts serving. The settings page is served only when
@@ -212,7 +246,11 @@ class BridgeServer {
   final HttpServer _server;
   final void Function(String) _log;
   final Map<String, TcpTransport> _transports = {};
-  final Map<String, Future<void>> _queues = {};
+  final Set<Future<void>> _active = {};
+
+  /// Shared by all servers of the process: after a change of port, jobs of
+  /// the old and the new one still go to a printer one at a time.
+  static final Map<String, Future<void>> _queues = {};
 
   /// Actual listening port.
   int get port => _server.port;
@@ -220,8 +258,44 @@ class BridgeServer {
   /// Actual listening address.
   InternetAddress get address => _server.address;
 
-  /// Stops serving.
-  Future<void> close() => _server.close(force: true);
+  /// Replaces the settings without restarting. A changed port takes effect
+  /// only in a new server.
+  void update(BridgeConfig config) => _config = BridgeConfig(
+    token: config.token,
+    adminKey: config.adminKey,
+    origins: config.origins,
+    printers: config.printers,
+    port: config.port,
+    maxJobBytes: config.maxJobBytes,
+    maxQueueWait: config.maxQueueWait,
+    sendTimeout: config.sendTimeout,
+  );
+
+  /// Prints a test slip on the printer called [name], after the jobs already
+  /// queued for it. Throws [PrinterTransportException] if it cannot.
+  Future<void> testPrint(String name) async {
+    final printer = config.printers[name];
+    if (printer == null) {
+      throw ArgumentError.value(name, 'name', 'No such printer');
+    }
+    if (!await _print(printer, _testSlip(name))) {
+      throw const PrinterTransportException(
+        PrinterTransportFailure.sendFailed,
+        cause: 'The printer is busy',
+      );
+    }
+  }
+
+  /// Stops taking connections, then waits for the jobs already accepted: a
+  /// print cut off here would look failed and be sent again.
+  Future<void> close() async {
+    await _server.close();
+    await Future.wait([..._active, ..._queues.values]).timeout(
+      config.maxQueueWait + config.sendTimeout,
+      onTimeout: () => const [],
+    );
+    await _server.close(force: true);
+  }
 
   Future<void> _serve(HttpRequest request) async {
     var status = HttpStatus.internalServerError;
