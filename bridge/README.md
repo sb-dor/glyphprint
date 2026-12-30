@@ -21,13 +21,9 @@ since they use the same port. Each keeps its own settings file.
 ### Desktop app (macOS, Windows, Linux)
 
 A window with the settings, an icon in the tray (the menu bar on macOS) and a
-switch **Start when the computer turns on**.
-
-Download it from the
-[releases page](https://github.com/sb-dor/glyphprint/releases): take the newest
-**Glyphprint Bridge** release and the file for your system. Unpack it, put the
-whole folder (on macOS, the `.app`) where you keep programs, open it from there,
-and only then turn on the start switch.
+switch **Start when the computer turns on**. Download it from the
+[releases page](https://github.com/sb-dor/glyphprint/releases); installing and
+setting it up is described step by step in [the app guide](https://sb-dor.github.io/glyphprint/bridge-app).
 
 To build it yourself instead, use the Flutter SDK on the system it will run on:
 
@@ -41,18 +37,6 @@ cd glyphprint/bridge/app && flutter build macos --release
 
 Use `windows` or `linux` in place of `macos`. The result is in
 `build/<system>/`.
-
-1. Enter the printer's name, IP and port, and the address your web app is
-   opened from. **Save**, then press the printer icon for a test slip.
-2. Copy the token into the settings of your web app.
-3. Turn on **Start when the computer turns on**. The app then starts in the
-   tray after you sign in. If the till must print without anyone signing in by
-   hand, turn on automatic sign-in in the system settings.
-
-Closing the window leaves the bridge running; quit it from the tray icon. A
-Linux desktop without a tray (GNOME without the AppIndicator extension) shows
-no icon, so there closing the window quits. The builds are not signed, so macOS
-and Windows warn on the first start.
 
 ### Console program
 

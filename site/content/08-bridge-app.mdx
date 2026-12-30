@@ -1,0 +1,121 @@
+---
+title: Glyphprint Bridge app
+description: Install and set up the desktop app that lets a web app print on network receipt printers, on Windows, macOS and Linux.
+---
+
+A web page cannot talk to a printer by itself. **Glyphprint Bridge** is a small
+desktop app that runs on the till computer, takes print jobs from your web app
+and sends them to the printer over the network. It has its own window, an icon
+in the tray and can start with the computer.
+
+```
+web app in the browser  -->  Glyphprint Bridge on the same computer  -->  printer
+```
+
+You need it only for **web apps**. Flutter apps for Android, iOS and desktop
+print directly with `TcpTransport`.
+
+## Download
+
+Open the [releases page](https://github.com/sb-dor/glyphprint/releases), take the
+newest **Glyphprint Bridge** release and the file for your system.
+
+| System | File | What to open |
+|---|---|---|
+| Windows | `glyphprint-bridge-windows.zip` | `glyphprint_bridge_app.exe` in the unpacked folder |
+| macOS | `glyphprint-bridge-macos.zip` | `Glyphprint Bridge.app` |
+| Linux | `glyphprint-bridge-linux.tar.gz` | `bundle/glyphprint_bridge_app` |
+
+The releases are marked **Pre-release**: the app has been tried on macOS, and the
+Windows and Linux builds have not yet been tried on a real computer.
+
+## Install
+
+There is no installer. Put the app where it will stay **before** you turn on the
+start switch: the system remembers the path it was started from.
+
+**Windows.** Unpack the whole folder, for example to
+`C:\Program Files\Glyphprint Bridge`. The `.exe` does not run without the files
+next to it. The app is not signed, so SmartScreen warns on the first start:
+**More info**, then **Run anyway**. If Windows reports a missing `VCRUNTIME` or
+`MSVCP` file, install the Microsoft Visual C++ Redistributable.
+
+**macOS.** Unpack and move `Glyphprint Bridge.app` to **Applications**. The app
+is not notarised, so macOS refuses the first start. Open **System Settings >
+Privacy & Security** and press **Open Anyway**.
+
+**Linux.** Unpack and keep the `bundle` folder together:
+
+```bash
+tar -xzf glyphprint-bridge-linux.tar.gz
+```
+
+```bash
+./bundle/glyphprint_bridge_app
+```
+
+It needs GTK 3. The tray icon needs a desktop with a tray; GNOME shows one with
+the AppIndicator extension.
+
+## Set up
+
+The window is in Russian on a system set to Russian, and in English otherwise.
+
+1. **Printers.** Enter a name (your web app prints to it) and `IP:port`, for
+   example `192.168.1.50:9100`. **Add printer** adds more.
+2. **Site addresses.** Where your web app is opened from: scheme, host and port,
+   no path, for example `https://kassa.example.com`. One per line. Every other
+   website is refused.
+3. Press **Save**, then the printer button next to a printer. A test slip comes
+   out. The test uses the saved settings.
+4. **Token.** Copy it into the settings of your web app.
+5. **Port** stays `9180` unless something else uses it. If you change it, give
+   the new one to `BridgeTransport(port: ...)`.
+
+The web app itself is set up as described in
+[Printing from a web app](/printing-from-the-web#2-print-from-the-web-app).
+
+## Start when the computer turns on
+
+Turn on **Start when the computer turns on**. After the next sign-in the app
+starts in the tray, without a window.
+
+It starts when a user **signs in**, not before. If the till must print after a
+power cut with nobody there, turn on automatic sign-in in the system settings.
+
+If you move the app to another folder, the switch shows as off. Turn it on again.
+
+## Tray and window
+
+- Closing the window leaves the bridge running.
+- The tray icon (the menu bar on macOS) has **Open** and **Quit**. **Quit** stops
+  printing from the web app.
+- Starting the app a second time shows the window of the one already running.
+- On a Linux desktop without a tray there is no icon, and closing the window
+  quits.
+
+## Settings file
+
+| System | File |
+|---|---|
+| Windows | `%APPDATA%\io.github.sbdor\glyphprint_bridge_app\bridge.json` |
+| macOS | `~/Library/Application Support/io.github.sbdor.glyphprintBridgeApp/bridge.json` |
+| Linux | `~/.local/share/io.github.sbdor.glyphprint_bridge_app/bridge.json` |
+
+It holds the token, so do not share it.
+
+## Remove
+
+Turn off the start switch, quit from the tray icon, then delete the app and, if
+you do not need the settings, the folder with `bridge.json`.
+
+## If it does not print
+
+| What you see | What to check |
+|---|---|
+| **Bridge is not running** | The port is taken, often by the console bridge. Stop it and press **Retry** |
+| The test slip does not come out | The printer's IP and port, and that the computer and the printer are on one network |
+| The test works, the web app does not | The site address matches exactly, the token was copied, and the browser was allowed to reach the local network |
+| Nothing in Safari | Safari blocks this; use Chrome or Edge |
+
+The **Log** at the bottom of the window shows what the bridge received.
