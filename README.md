@@ -145,10 +145,7 @@ interface you implement, or the optional `TcpTransport` (TCP port 9100, not
 available on the web). There is no Bluetooth or USB code and no printer
 discovery.
 
-**Web apps** cannot open TCP sockets. Run the small
-[bridge](https://github.com/sb-dor/glyphprint/tree/main/bridge) on the till
-computer and print with its `BridgeTransport`:
-[how to set it up](https://sb-dor.github.io/glyphprint/printing-from-the-web).
+**Web apps** cannot open TCP sockets; they print through the bridge, see below.
 
 ```dart
 abstract interface class PrinterTransport {
@@ -174,6 +171,23 @@ compiled and analyzed in CI, with unit tests for the logic that does not need
 hardware. They are examples to copy or adapt, not dependencies of glyphprint,
 and they are not included in the published package. They have not been run
 against a real printer.
+
+## Printing from a web app
+
+A browser cannot open a TCP socket. **Glyphprint Bridge**, a small desktop app
+for Windows, macOS and Linux, runs on the till computer, takes jobs from your
+web app and sends them to the printer. It has a settings window, a tray icon and
+can start with the computer.
+
+- [Download](https://github.com/sb-dor/glyphprint/releases) (the newest
+  **Glyphprint Bridge** release)
+- [Install and set up](https://sb-dor.github.io/glyphprint/bridge-app)
+- [Print from your web app](https://sb-dor.github.io/glyphprint/printing-from-the-web)
+  with `BridgeTransport`
+
+The releases are pre-releases: the Windows and Linux builds have not yet been
+tried on a real computer. The bridge is not part of the pub.dev package; its
+code is in [`bridge/`](https://github.com/sb-dor/glyphprint/tree/main/bridge).
 
 ## Paper and layouts
 
