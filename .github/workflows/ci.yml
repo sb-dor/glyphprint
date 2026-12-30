@@ -61,7 +61,8 @@ jobs:
           - os: ubuntu-latest
             target: linux
             output: bridge/app/build/linux/x64/release/bridge.tar.gz
-          - os: macos-latest
+          # Intel: arm64 runners often could not be had. The app is still universal.
+          - os: macos-15-intel
             target: macos
             output: bridge/app/build/macos/Build/Products/Release/bridge.zip
           - os: windows-latest
