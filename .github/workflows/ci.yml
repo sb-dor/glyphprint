@@ -92,3 +92,38 @@ jobs:
         with:
           name: glyphprint-bridge-${{ matrix.target }}
           path: ${{ matrix.output }}
+
+  # A tag like bridge-v1.0.0 publishes the desktop apps on the Releases page.
+  bridge-release:
+    if: startsWith(github.ref, 'refs/tags/bridge-v')
+    needs: [test, adapters, bridge, bridge-app]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: glyphprint-bridge-*
+      - run: |
+          mkdir dist
+          mv glyphprint-bridge-macos/bridge.zip dist/glyphprint-bridge-macos.zip
+          mv glyphprint-bridge-linux/bridge.tar.gz dist/glyphprint-bridge-linux.tar.gz
+          mv glyphprint-bridge-windows "Glyphprint Bridge"
+          zip -qr dist/glyphprint-bridge-windows.zip "Glyphprint Bridge"
+      # A pre-release until the app has been tried on Windows and Linux.
+      - run: >
+          gh release create "$GITHUB_REF_NAME" dist/*
+          --repo "$GITHUB_REPOSITORY"
+          --title "Glyphprint Bridge ${GITHUB_REF_NAME#bridge-v}"
+          --prerelease
+          --notes "$NOTES"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: |
+            Desktop app of the bridge: it lets a web app print on network receipt printers.
+
+            * **Windows**: unzip and run `glyphprint_bridge_app.exe` in the folder. A clean computer may need the Microsoft Visual C++ Redistributable.
+            * **macOS**: unzip and move the app to Applications.
+            * **Linux**: unpack and run `bundle/glyphprint_bridge_app`.
+
+            The builds are not signed, so Windows and macOS warn on the first start. Windows and Linux builds have not been tried on a real computer yet.

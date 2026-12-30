@@ -21,8 +21,15 @@ since they use the same port. Each keeps its own settings file.
 ### Desktop app (macOS, Windows, Linux)
 
 A window with the settings, an icon in the tray (the menu bar on macOS) and a
-switch **Start when the computer turns on**. Build it with the Flutter SDK on
-the system it will run on:
+switch **Start when the computer turns on**.
+
+Download it from the
+[releases page](https://github.com/sb-dor/glyphprint/releases): take the newest
+**Glyphprint Bridge** release and the file for your system. Unpack it, put the
+whole folder (on macOS, the `.app`) where you keep programs, open it from there,
+and only then turn on the start switch.
+
+To build it yourself instead, use the Flutter SDK on the system it will run on:
 
 ```bash
 git clone https://github.com/sb-dor/glyphprint.git
@@ -33,8 +40,7 @@ cd glyphprint/bridge/app && flutter build macos --release
 ```
 
 Use `windows` or `linux` in place of `macos`. The result is in
-`build/<system>/`; copy the whole folder (on macOS, the `.app`) to where you
-keep programs, open it from there, and only then turn on the start switch.
+`build/<system>/`.
 
 1. Enter the printer's name, IP and port, and the address your web app is
    opened from. **Save**, then press the printer icon for a test slip.
